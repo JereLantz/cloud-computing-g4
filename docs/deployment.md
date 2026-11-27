@@ -38,6 +38,9 @@ mkdir -p /etc/companybrain
 cat > /etc/companybrain/backend.env <<'ENV'
 DATABASE_URL=postgresql://companybrain:CHANGE-ME@10.0.0.13:5432/companybrain
 APP_TIMEZONE=Europe/Helsinki
+# one key per client; generate with: python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+API_KEYS=<android-key>,<web-key>
+LOG_LEVEL=INFO
 ENV
 chmod 640 /etc/companybrain/backend.env && chown root:companybrain /etc/companybrain/backend.env
 
@@ -49,7 +52,10 @@ chown -R companybrain:companybrain /opt/companybrain
 cp ../deploy/systemd/companybrain-api.service /etc/systemd/system/
 systemctl daemon-reload && systemctl enable --now companybrain-api
 curl http://localhost:8000/api/health        # -> {"status":"ok","database":"ok",...}
+journalctl -u companybrain-api -f            # live log: one line per request + errors
 ```
+Give the keys to the teammates privately (not in Git or the chat history of the repo).
+To revoke a key: remove it from `API_KEYS` and run `systemctl restart companybrain-api`.
 Unit file: [`deploy/systemd/companybrain-api.service`](../deploy/systemd/companybrain-api.service).
 
 **Update to a new version:**

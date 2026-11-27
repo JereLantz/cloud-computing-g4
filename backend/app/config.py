@@ -21,16 +21,23 @@ class Settings:
     database_url: str
     timezone: ZoneInfo
     cors_origins: list[str]
+    api_keys: frozenset[str]  # empty = authentication disabled (local development only)
+    log_level: str
+
+
+def _split(value: str) -> list[str]:
+    return [v.strip() for v in value.split(",") if v.strip()]
 
 
 def _load() -> Settings:
-    origins = os.getenv("CORS_ORIGINS", "")
     return Settings(
         database_url=os.getenv(
             "DATABASE_URL", "postgresql://companybrain:companybrain@localhost:5432/companybrain"
         ),
         timezone=ZoneInfo(os.getenv("APP_TIMEZONE", "Europe/Helsinki")),
-        cors_origins=[o.strip() for o in origins.split(",") if o.strip()],
+        cors_origins=_split(os.getenv("CORS_ORIGINS", "")),
+        api_keys=frozenset(_split(os.getenv("API_KEYS", ""))),
+        log_level=os.getenv("LOG_LEVEL", "INFO").upper(),
     )
 
 

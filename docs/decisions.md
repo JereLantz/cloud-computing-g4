@@ -49,3 +49,25 @@ Format: context → decision → consequences. Add new entries at the bottom; do
 *2026-11-27 · Dima · Accepted*
 
 **Why:** The Android and web clients can render either. HTML rendering on the server means a client does not need a Markdown library, and escaping raw HTML protects the web frontend from script injection. Links in source files point to file names (`after-hours-support.md`), which clients don't know, so the backend rewrites them to `/guides/GUIDE-103`.
+
+## ADR-007 Authentication with per-client API keys
+*2026-11-27 · Dima · Accepted*
+
+**Context:** The API was open to anyone who could reach Nginx. There are no end-user accounts in the spec. The users are internal support technicians.
+**Alternatives:** (a) API key header; (b) HTTP Basic auth in Nginx; (c) user login with JWT tokens.
+**Decision:** (a) `X-API-Key` header, checked in the backend (`app/auth.py`). Valid keys come from `API_KEYS` in the environment, one per client.
+**Why:** Simple for Android (an OkHttp interceptor) and web (a `fetch` header), visible in Swagger (Authorize button), and testable. Separate keys can be revoked one by one. Keys are compared in constant time (`secrets.compare_digest`).
+**Consequences:** It identifies the *client app*, not the person. If we need per-technician accounts (e.g. who edited a guide), move to (c). It only protects the traffic together with HTTPS (Nginx), since the key travels in a header. `/api/health` stays open for monitoring.
+
+## ADR-008 Database errors return 503; every request is logged
+*2026-11-27 · Dima · Accepted*
+
+**Why:** When PostgreSQL (LXC 3) is down or restarting, it is a temporary problem, not a bug. 503 lets clients show "try again" instead of a crash. The connection pool waits at most 5 s for a connection, so the client does not hang for 30 s. The pool reconnects by itself when the database comes back (verified by stopping PostgreSQL during a test run). Each request gets an `X-Request-ID` that appears in the log, so a teammate's error report can be traced in `journalctl`.
+
+## ADR-009 Guide editing: immutable published versions, draft → publish workflow
+*2026-11-27 · Dima · Accepted*
+
+**Context:** The optional web feature is a Markdown wiki editor. The data model already keeps versions (ADR-003), and demo scenario 3 asks whether a draft can take effect without publication.
+**Decision:** Only drafts can be edited or deleted. Publishing a draft archives the previous published version, with `effective_until` = the day before the new `effective_from`. The publish date must be after the current version's start date. Both updates run in one transaction.
+**Why:** The history can never be rewritten, so "what applied on date X" always has a correct answer, and nothing becomes visible to technicians before it is published.
+**Consequences:** Fixing a typo in a published guide means publishing a new version (e.g. 2.1). There is no "who edited" field yet, because API keys identify clients, not people (ADR-007).

@@ -4,6 +4,26 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 
 ---
 
+## 2026-11-27 · Dima (backend): authentication, error handling, guide editing API
+Branch `feature/backend-auth-errors-guide-editing` · API version 0.2.0
+
+**Done**
+1. **API key authentication** (`app/auth.py`, ADR-007): every `/api/*` endpoint except `/api/health` requires `X-API-Key`. Keys come from `API_KEYS` (one per client). Empty = off, for local development only.
+2. **Error handling and logging** (`app/errors.py`, ADR-008): database down → `503 {"detail": "Database unavailable"}`, unexpected errors → JSON 500 without a traceback. One log line per request with duration and an `X-Request-ID`. The pool waits at most 5 s for a connection.
+3. **Guide editing API** for the optional wiki (ADR-009): create a guide or a new version as a draft, edit/delete drafts, publish (the old version is archived and keeps its period). Editor-written links `/guides/GUIDE-xxx` now also appear in `linked_guides`.
+4. Docs updated: api.md (authentication, error table, editing endpoints), architecture.md, deployment.md (`API_KEYS` on LXC 2), decisions.md (ADR-007…009), backlog.md, `.env.example`, openapi.json.
+5. Local development database: portable PostgreSQL 17 outside the repo (no admin rights or Windows service needed).
+
+**Verified**
+- `pytest`: 47 passed (19 new: auth, 503, request ID, the whole editing workflow including publishing the sample draft v3.0 and checking that 1.0/2.0/3.0 are returned for the right dates).
+- Live with uvicorn + `API_KEYS=demo-key`: no key → 401, with key → 200. Stopped PostgreSQL → `/api/health` and `/api/customers` return 503 (after the 5 s pool timeout). Started PostgreSQL again → 200 without restarting the API.
+
+**Not done**
+- RAG `/api/ask`: needs a language model (Ollama or a course endpoint), so it waits for that decision.
+- Deployment to Proxmox (needs the containers).
+
+---
+
 ## 2026-11-27 · Dima (backend): project bootstrap
 
 **Analysis**
