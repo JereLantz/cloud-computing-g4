@@ -44,11 +44,3 @@ Copy-Item .env.example .env                     # set DATABASE_URL
 .venv\Scripts\python -m uvicorn app.main:app --reload
 ```
 Open http://localhost:8000/docs.
-
-## Team
-
-| Role | Member |
-|---|---|
-| Backend API | Dima |
-| Database | *TBD* |
-| Android client + web frontend | *TBD* |
