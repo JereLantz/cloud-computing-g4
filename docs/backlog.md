@@ -1,7 +1,8 @@
 # Backlog
 
-> The course reviews our backlog. The **master copy should be GitHub Projects** (board: *Backlog → To do → In progress → Review → Done*).
-> This file is the initial list for creating the issues. After that, keep status in GitHub, not here.
+> **The live backlog is the GitHub Projects board: [Company Brain (Group 4)](https://github.com/users/distrix11/projects/1)**
+> (columns *Todo → In Progress → Done*). Each row below is a GitHub issue (#1–#41), and its number prefix is the start of the issue title.
+> This file is the snapshot from 2026-11-27 that the issues were created from. **Update the status on the board, not here.**
 
 Legend: **B** = backend (Dima), **DB** = database, **A** = Android, **W** = web frontend, **All** = whole team.
 

@@ -30,7 +30,8 @@ Android app / browser ──HTTPS──▶ LXC 1 Nginx ──HTTP──▶ LXC 2
 | [docs/deployment.md](docs/deployment.md) | Installing the three Proxmox LXC containers |
 | [docs/development.md](docs/development.md) | Running the backend and tests locally, Git workflow |
 | [docs/decisions.md](docs/decisions.md) | Design decisions and their reasons |
-| [docs/backlog.md](docs/backlog.md) | Initial backlog (master copy: GitHub Projects) |
+| [GitHub Projects board](https://github.com/users/distrix11/projects/1) | **Live backlog and task status** |
+| [docs/backlog.md](docs/backlog.md) | Initial backlog snapshot the issues were created from |
 | [docs/worklog.md](docs/worklog.md) | Log of work done and how it was verified |
 
 ## Quick start (backend)

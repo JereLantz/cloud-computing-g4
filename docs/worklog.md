@@ -4,6 +4,14 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 
 ---
 
+## 2026-11-27 · Dima: GitHub Projects board
+- Created the board [Company Brain (Group 4)](https://github.com/users/distrix11/projects/1) and issues #1–#41 from `docs/backlog.md`, plus labels `backend`, `database`, `android`, `web`, `deployment`, `team`, `optional`, `rag`.
+- Status: 7 Done (#6–#12, already in `main`, closed), 7 In Progress, 27 Todo. Backend issues are assigned to distrix11; the other issues wait for teammates to assign themselves.
+- Verified with `gh`: 41 issues, no duplicate titles, 41 items on the board.
+- The board is owned by distrix11 (a user-owned board cannot be created in or linked to JereLantz's repository with `gh`). Access for teammates and the teacher is set in the board settings.
+
+---
+
 ## 2026-11-27 · Dima (backend): authentication, error handling, guide editing API
 Branch `feature/backend-auth-errors-guide-editing` · API version 0.2.0
 
