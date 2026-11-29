@@ -3,25 +3,28 @@
 > Status: **draft**. The commands are prepared but not yet run on the real Proxmox. IP addresses are placeholders.
 > Update this file with the real values when we deploy.
 
-| Container | Hostname | IP (placeholder) | Software | Open ports |
+| Container | Hostname | IP | Software | Open ports |
 |---|---|---|---|---|
-| LXC 1 | `cb-proxy` | `10.0.0.11` | Debian 12, Nginx | 80, 443 (from clients) |
-| LXC 2 | `cb-api` | `10.0.0.12` | Debian 12, Python 3.11+, the backend | 8000 (from LXC 1 only) |
-| LXC 3 | `cb-db` | `10.0.0.13` | Debian 12, PostgreSQL 15 | 5432 (from LXC 2 only) |
+| LXC 1 | `harri-lamp-10` | `10.0.3.110` | Debian, Nginx | 80, 443 (from clients) |
+| LXC 2 | `harri-lamp-11` | `10.0.3.111` | Debian, Python 3.11+, the backend | 8000 (from LXC 1 only) |
+| LXC 3 | `harri-lamp-12` | `10.0.3.112` | Debian, PostgreSQL | 5432 (from LXC 2 only) |
 
 ## LXC 3: PostgreSQL
 
 ```bash
 apt update && apt install -y postgresql
-sudo -u postgres psql <<'SQL'
-CREATE ROLE companybrain LOGIN PASSWORD 'CHANGE-ME';
-CREATE DATABASE companybrain OWNER companybrain;
-SQL
+su postgres
+createuser --interactive
+psql
+ALTER USER companybrain WITH PASSWORD '[REDACTED]';
+\q
+createdb myDatabaseName -U companybrain
+exit
 ```
-- `/etc/postgresql/15/main/postgresql.conf`: `listen_addresses = '10.0.0.13'`
-- `/etc/postgresql/15/main/pg_hba.conf`: allow only the backend container:
+- `/etc/postgresql/17/main/postgresql.conf`: `listen_addresses = '*'`
+- `/etc/postgresql/17/main/pg_hba.conf`: allow only the backend container:
   ```
-  host  companybrain  companybrain  10.0.0.12/32  scram-sha-256
+  host  companybrain  companybrain  10.0.3.111/32  scram-sha-256
   ```
 - `systemctl restart postgresql`
 
