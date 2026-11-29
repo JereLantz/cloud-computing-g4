@@ -4,6 +4,14 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 
 ---
 
+## 2026-11-30 · Dima: real container IPs in the configs
+- Merged `main` (PR #43 by JereLantz: real IPs, PostgreSQL set up on LXC 3) into the PR #42 branch.
+- Replaced the remaining placeholder IPs: Nginx upstream → `10.0.3.111:8000`; uvicorn trusts proxy headers only from `10.0.3.110`; `DATABASE_URL` host → `10.0.3.112`; firewall notes and the health-check URL.
+- Fixed the database name in the `createdb` command (`companybrain`) and noted that the public repo must never contain passwords or API keys.
+- Checked the whole Git history: no real database password was ever committed (the docs use a placeholder).
+
+---
+
 ## 2026-11-27 · Dima: GitHub Projects board
 - Created the board [Company Brain (Group 4)](https://github.com/users/distrix11/projects/1) and issues #1–#41 from `docs/backlog.md`, plus labels `backend`, `database`, `android`, `web`, `deployment`, `team`, `optional`, `rag`.
 - Status: 7 Done (#6–#12, already in `main`, closed), 7 In Progress, 27 Todo. Backend issues are assigned to distrix11; the other issues wait for teammates to assign themselves.

@@ -11,7 +11,7 @@ EnvironmentFile=/etc/companybrain/backend.env
 # --proxy-headers: trust X-Forwarded-* only from the Nginx container (LXC 1)
 ExecStart=/opt/companybrain/backend/.venv/bin/uvicorn app.main:app \
     --host 0.0.0.0 --port 8000 --workers 2 \
-    --proxy-headers --forwarded-allow-ips=10.0.0.11
+    --proxy-headers --forwarded-allow-ips=10.0.3.110
 Restart=on-failure
 RestartSec=3
 

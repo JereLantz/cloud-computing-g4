@@ -1,7 +1,7 @@
 # Deployment to Proxmox (3 LXC containers)
 
-> Status: **draft**. The commands are prepared but not yet run on the real Proxmox. IP addresses are placeholders.
-> Update this file with the real values when we deploy.
+> Status: LXC 3 (PostgreSQL) is set up. LXC 2 and LXC 1 still to deploy. The IPs below are the real container addresses.
+> Never write real passwords or API keys in this file: the repository is public.
 
 | Container | Hostname | IP | Software | Open ports |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ createuser --interactive
 psql
 ALTER USER companybrain WITH PASSWORD '[REDACTED]';
 \q
-createdb myDatabaseName -U companybrain
+createdb companybrain -U companybrain
 exit
 ```
 - `/etc/postgresql/17/main/postgresql.conf`: `listen_addresses = '*'`
@@ -39,7 +39,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 mkdir -p /etc/companybrain
 cat > /etc/companybrain/backend.env <<'ENV'
-DATABASE_URL=postgresql://companybrain:CHANGE-ME@10.0.0.13:5432/companybrain
+DATABASE_URL=postgresql://companybrain:CHANGE-ME@10.0.3.112:5432/companybrain
 APP_TIMEZONE=Europe/Helsinki
 # one key per client; generate with: python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 API_KEYS=<android-key>,<web-key>
@@ -80,7 +80,7 @@ cp deploy/nginx/companybrain.conf /etc/nginx/sites-available/companybrain
 ln -s /etc/nginx/sites-available/companybrain /etc/nginx/sites-enabled/
 rm /etc/nginx/sites-enabled/default
 nginx -t && systemctl reload nginx
-curl -k https://10.0.0.11/api/health
+curl -k https://10.0.3.110/api/health
 ```
 Config: [`deploy/nginx/companybrain.conf`](../deploy/nginx/companybrain.conf). The web frontend build goes to `/var/www/companybrain`.
 
@@ -89,5 +89,5 @@ Config: [`deploy/nginx/companybrain.conf`](../deploy/nginx/companybrain.conf). T
 
 ## Firewall (Proxmox firewall or `nftables` in each container)
 - LXC 1: allow 80/443 from the client network
-- LXC 2: allow 8000 **only** from 10.0.0.11
-- LXC 3: allow 5432 **only** from 10.0.0.12
+- LXC 2: allow 8000 **only** from 10.0.3.110
+- LXC 3: allow 5432 **only** from 10.0.3.111
