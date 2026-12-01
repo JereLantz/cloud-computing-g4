@@ -1,5 +1,7 @@
 # Company Brain: Ember Island IT Services
 
+[![Backend tests](https://github.com/JereLantz/cloud-computing-g4/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/JereLantz/cloud-computing-g4/actions/workflows/backend-tests.yml)
+
 Group 4 project for **TT00BI78-3004 Cloud Computing** (VAMK).
 
 Company Brain is an internal application for support technicians. A technician can look up a laptop, see its customer and support agreement, review past tickets, and search for the current support guide.
