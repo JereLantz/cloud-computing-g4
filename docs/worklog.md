@@ -21,7 +21,9 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 
 **Open**
 - LXC 1 still runs the old Nginx config (wrong upstream, no `/api` on port 80). Jere does `git pull` after PR #42 is merged.
-- LXC 2 also runs Apache (port 80, reachable as `vamk.net:33011`), MariaDB and a local PostgreSQL from the LAMP template / earlier tests. They are not used by us and take memory. Not touched, to decide with the team.
+- ~~Unused services on LXC 2~~ → done, see below.
+
+**Cleanup on LXC 2 (same day):** Apache (served the template's `info.php` publicly on `vamk.net:33011`), MariaDB (template `student_db`) and a local PostgreSQL (only the default empty `postgres` database) were **stopped and disabled, not removed**. Memory used went from 177 MB to 139 MB of 512 MB, and `vamk.net:33011` no longer answers. The backend kept running (`/api/health` ok). To undo: `systemctl enable --now apache2 mariadb postgresql`.
 - Firewall (issue #23): port 8000 on LXC 2 should accept only 10.0.3.110.
 
 ---

@@ -51,6 +51,8 @@ su - postgres -c "createdb --encoding=UTF8 --template=template0 --locale=C.UTF-8
 
 ```bash
 apt update && apt install -y python3 python3-venv git curl
+# the LAMP template also starts Apache, MariaDB and PostgreSQL here: not used by the backend, so switch them off
+systemctl disable --now apache2 mariadb postgresql
 useradd --system --home /opt/companybrain --shell /usr/sbin/nologin companybrain
 git clone https://github.com/JereLantz/cloud-computing-g4 /opt/companybrain   # add --branch <name> to deploy a PR branch
 cd /opt/companybrain/backend
