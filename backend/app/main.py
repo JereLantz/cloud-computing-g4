@@ -16,7 +16,7 @@ from . import repository as repo
 from .auth import auth_enabled, require_api_key
 from .config import settings
 from .db import get_conn, pool
-from .routers import agreements, customers, devices, guides, tickets
+from .routers import agreements, ask, customers, devices, guides, tickets
 from .schemas import Health
 
 errors.setup_logging(settings.log_level)
@@ -62,6 +62,7 @@ app.include_router(devices.router, dependencies=protected)
 app.include_router(tickets.router, dependencies=protected)
 app.include_router(agreements.router, dependencies=protected)
 app.include_router(guides.router, dependencies=protected)
+app.include_router(ask.router, dependencies=protected)
 
 
 @app.get(

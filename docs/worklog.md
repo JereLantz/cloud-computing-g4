@@ -4,6 +4,20 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 
 ---
 
+## 2026-12-01 · Dima: CI workflow and RAG retrieval
+**CI** (branch `feature/ci-tests`): GitHub Actions workflow `.github/workflows/backend-tests.yml` runs pytest against a PostgreSQL 17 service container on every PR that touches the backend, database or sample data, and on pushes to `main`. Documented in development.md, badge in the README.
+
+**RAG retrieval** (branch `feature/backend-rag-retrieval`, built on top of PR #42, issues #33 and #34, ADR-011):
+- `app/rag/chunking.py`: splits guides at `##` headings and agreement PDF text into metadata + sections, joining the hard-wrapped PDF lines.
+- `app/rag/retrieval.py`: exact lookups for `LT-`/`CUST-`/`HD-` identifiers, agreement sections in force on the date, the best guide sections in force (PostgreSQL full-text search, OR-ed question words). Each passage has a citation number and a URL.
+- `POST /api/ask/sources` returns the passages. `POST /api/ask` with a language model is still planned.
+
+**Verified**
+- `pytest`: 57 passed (10 new). LT-1042 scenario → laptop, HD-218, CUST-002, Premium agreement sections *Loan laptop coverage* and *After-hours handling*, loan guide v2.0. Not the expired agreement and not the draft (Office C). A pickup question on 2026-11-12 → v1.0 *Office A*. CUST-001 → *no loan entitlement*. The weather question → no passages. `LT-9999` → reported in `not_found`.
+- The CI workflow's YAML was checked locally. It runs for real only on GitHub after the branch is pushed.
+
+---
+
 ## 2026-12-01 · Dima: HTTPS on the forwarded port, merge of Jere's Nginx setup
 - Jere set up Nginx on LXC 1 (PRs #47–#50): config and web frontend served from the Git clone in `/application` through symlinks. HTTPS did not work.
 - Cause: the school forwards only `vamk.net:33010` → LXC 1 **port 80**, and there is no forward to 443. So `https://vamk.net:33010` reached a plain-HTTP server.
