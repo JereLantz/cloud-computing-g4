@@ -71,3 +71,11 @@ Format: context → decision → consequences. Add new entries at the bottom; do
 **Decision:** Only drafts can be edited or deleted. Publishing a draft archives the previous published version, with `effective_until` = the day before the new `effective_from`. The publish date must be after the current version's start date. Both updates run in one transaction.
 **Why:** The history can never be rewritten, so "what applied on date X" always has a correct answer, and nothing becomes visible to technicians before it is published.
 **Consequences:** Fixing a typo in a published guide means publishing a new version (e.g. 2.1). There is no "who edited" field yet, because API keys identify clients, not people (ADR-007).
+
+## ADR-010 HTTPS served on port 80 of LXC 1
+*2026-12-01 · Dima, Jere · Accepted*
+
+**Context:** The school network forwards only `vamk.net:33010` → LXC 1 port 80. There is no forward for port 443, so a normal HTTPS server on 443 cannot be reached from outside. The architecture requires HTTPS between the clients and Nginx, and the API key travels in a header, so it must not go over plain HTTP on the internet.
+**Alternatives:** (a) plain HTTP on 80; (b) HTTPS on 80 (`listen 80 ssl`); (c) ask the teacher for a 443 forward.
+**Decision:** (b) Nginx speaks TLS on port 80 with a self-signed certificate. A plain `http://` request gets Nginx's error 497, which we turn into a redirect to `https://` on the same host and port.
+**Consequences:** The public URL is `https://vamk.net:33010`. Browsers warn about the self-signed certificate. The Android app must trust it with a network security config. If the teacher later gives a 443 forward, only the `listen` line changes.

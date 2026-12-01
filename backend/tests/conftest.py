@@ -30,7 +30,8 @@ def client():
     from app.main import app
     from scripts.import_sample_data import DEFAULT_DATA_DIR, DEFAULT_SCHEMA, import_all
 
-    with psycopg.connect(TEST_DB) as conn:
+    # connect_timeout: fail fast with a clear error if PostgreSQL is not running (instead of hanging)
+    with psycopg.connect(TEST_DB, connect_timeout=5) as conn:
         conn.execute("DROP SCHEMA public CASCADE")
         conn.execute("CREATE SCHEMA public")
         import_all(conn, DEFAULT_DATA_DIR, DEFAULT_SCHEMA)

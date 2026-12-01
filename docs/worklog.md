@@ -4,6 +4,18 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 
 ---
 
+## 2026-12-01 · Dima: HTTPS on the forwarded port, merge of Jere's Nginx setup
+- Jere set up Nginx on LXC 1 (PRs #47–#50): config and web frontend served from the Git clone in `/application` through symlinks. HTTPS did not work.
+- Cause: the school forwards only `vamk.net:33010` → LXC 1 **port 80**, and there is no forward to 443. So `https://vamk.net:33010` reached a plain-HTTP server.
+- Fix (ADR-010): `listen 80 ssl` with the self-signed certificate, plus a redirect from `http://` to `https://` (error 497). The 443 server block was removed.
+- Fixed the backend address in the Nginx upstream: `10.0.0.112` → `10.0.3.111:8000` (LXC 2).
+- `/api/` is now reachable on the public port too. Before, only the web frontend was served on port 80.
+- Resolved the merge conflicts of PR #42 with `main` in `deploy/nginx/companybrain.conf` and `docs/deployment.md`.
+- deployment.md: table of the school port forwards (SSH 23010–23012, web 33010–33012), the symlink/`git pull` update procedure, check commands, and the note that the password is never stored in Git.
+- Not verified on the server yet: the config was not tested with `nginx -t` (Nginx is not installed locally). To do on LXC 1 after the merge.
+
+---
+
 ## 2026-11-30 · Dima: real container IPs in the configs
 - Merged `main` (PR #43 by JereLantz: real IPs, PostgreSQL set up on LXC 3) into the PR #42 branch.
 - Replaced the remaining placeholder IPs: Nginx upstream → `10.0.3.111:8000`; uvicorn trusts proxy headers only from `10.0.3.110`; `DATABASE_URL` host → `10.0.3.112`; firewall notes and the health-check URL.
