@@ -70,9 +70,8 @@ apt update && apt install -y nginx
 openssl req -x509 -nodes -newkey rsa:2048 -days 365 \
   -keyout /etc/ssl/private/companybrain.key -out /etc/ssl/certs/companybrain.crt \
   -subj "/CN=companybrain.local"
-<!-- cp deploy/nginx/companybrain.conf /etc/nginx/sites-available/companybrain -->
 ln -s /application/deploy/nginx/companybrain.conf /etc/nginx/sites-enabled/companybrain
-ln -s /application/deploy/nginx/companybrain.conf /etc/nginx/sites-enabled/
+ln -s /application/deploy/nginx/companybrain.conf /etc/nginx/sites-enabled/companybrain
 rm /etc/nginx/sites-enabled/default
 nginx -t && systemctl reload nginx
 curl -k https://vamk.net:33010/api/health
