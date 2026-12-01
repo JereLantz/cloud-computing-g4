@@ -1,14 +1,15 @@
 # Deployment to Proxmox (3 LXC containers)
 
-> Status: LXC 3 (PostgreSQL) and LXC 1 (Nginx + web frontend) are set up. LXC 2 (backend) is still to deploy.
+> Status (2026-12-01): all three containers are set up. LXC 2 runs the backend from the PR #42 branch until it is merged.
+> LXC 1 still has to `git pull` the new Nginx config (HTTPS on port 80, upstream 10.0.3.111).
 > **Never write real passwords or API keys in this file: the repository is public.**
 > The container password comes from the teacher. It is shared privately in the team, never in Git.
 
 | Container | Hostname | IP | Software | Listens on |
 |---|---|---|---|---|
 | LXC 1 | `harri-lamp-10` | `10.0.3.110` | Debian, Nginx | 80 (**HTTPS**) |
-| LXC 2 | `harri-lamp-11` | `10.0.3.111` | Debian, Python 3.11+, the backend | 8000 (from LXC 1 only) |
-| LXC 3 | `harri-lamp-12` | `10.0.3.112` | Debian, PostgreSQL 17 | 5432 (from LXC 2 only) |
+| LXC 2 | `harri-lamp-11` | `10.0.3.111` | Debian 13, Python 3.13, the backend (systemd `companybrain-api`) | 8000 (from LXC 1 only) |
+| LXC 3 | `harri-lamp-12` | `10.0.3.112` | Debian 13, PostgreSQL 17, database in **UTF-8** | 5432 (from LXC 2 only) |
 
 ## Access from outside (school port forwarding)
 
@@ -30,9 +31,15 @@ createuser --interactive
 psql
 ALTER USER companybrain WITH PASSWORD '[REDACTED]';
 \q
-createdb companybrain -U companybrain
 exit
+# create the database as UTF-8 (see the note below)
+su - postgres -c "createdb --encoding=UTF8 --template=template0 --locale=C.UTF-8 --owner=companybrain companybrain"
 ```
+> **Encoding:** the containers have no system locale, so PostgreSQL was initialised with `SQL_ASCII`, and a plain
+> `createdb` inherits it. With `SQL_ASCII` non-ASCII text (e.g. the en dash in `08:00–16:00`) breaks the API.
+> Always create the database with `--encoding=UTF8 --template=template0`. Check with
+> `su - postgres -c "psql -Atc 'select pg_encoding_to_char(encoding) from pg_database where datname=\$\$companybrain\$\$'"` → `UTF8`.
+> On 2026-12-01 the empty `companybrain` database was recreated this way.
 - `/etc/postgresql/17/main/postgresql.conf`: `listen_addresses = '*'`
 - `/etc/postgresql/17/main/pg_hba.conf`: allow only the backend container:
   ```
@@ -43,40 +50,39 @@ exit
 ## LXC 2: Backend API
 
 ```bash
-apt update && apt install -y python3 python3-venv git
+apt update && apt install -y python3 python3-venv git curl
 useradd --system --home /opt/companybrain --shell /usr/sbin/nologin companybrain
-git clone https://github.com/JereLantz/cloud-computing-g4 /opt/companybrain
+git clone https://github.com/JereLantz/cloud-computing-g4 /opt/companybrain   # add --branch <name> to deploy a PR branch
 cd /opt/companybrain/backend
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
-mkdir -p /etc/companybrain
-cat > /etc/companybrain/backend.env <<'ENV'
-DATABASE_URL=postgresql://companybrain:CHANGE-ME@10.0.3.112:5432/companybrain
-APP_TIMEZONE=Europe/Helsinki
-# one key per client; generate with: python3 -c "import secrets; print(secrets.token_urlsafe(32))"
-API_KEYS=<android-key>,<web-key>
-LOG_LEVEL=INFO
-ENV
-chmod 640 /etc/companybrain/backend.env && chown root:companybrain /etc/companybrain/backend.env
-
-# first time: create the tables and import the sample data
-set -a; . /etc/companybrain/backend.env; set +a
-.venv/bin/python -m scripts.import_sample_data
+# secrets: asks for the DB password (hidden) and generates two API keys (Android, web)
+cp /opt/companybrain/deploy/scripts/companybrain-make-env /usr/local/sbin/ && chmod 700 /usr/local/sbin/companybrain-make-env
+companybrain-make-env          # run it in an interactive SSH session (ssh -t ...)
 
 chown -R companybrain:companybrain /opt/companybrain
-cp ../deploy/systemd/companybrain-api.service /etc/systemd/system/
+# first time: create the tables and import the sample data (as the service user; there is no sudo)
+runuser -u companybrain -- bash -c 'set -a; . /etc/companybrain/backend.env; set +a; .venv/bin/python -m scripts.import_sample_data'
+
+cp /opt/companybrain/deploy/systemd/companybrain-api.service /etc/systemd/system/
 systemctl daemon-reload && systemctl enable --now companybrain-api
 curl http://localhost:8000/api/health        # -> {"status":"ok","database":"ok",...}
 journalctl -u companybrain-api -f            # live log: one line per request + errors
 ```
-Give the keys to the teammates privately (not in Git or the chat history of the repo).
+`companybrain-make-env` prints the two keys once: give them to the teammates privately (not in Git or the chat history of the repo).
+Show them again on LXC 2: `grep ^API_KEYS /etc/companybrain/backend.env`.
 To revoke a key: remove it from `API_KEYS` and run `systemctl restart companybrain-api`.
 Unit file: [`deploy/systemd/companybrain-api.service`](../deploy/systemd/companybrain-api.service).
 
 **Update to a new version:**
 ```bash
-cd /opt/companybrain && sudo -u companybrain git pull
-sudo -u companybrain backend/.venv/bin/pip install -r backend/requirements.txt
+cd /opt/companybrain && runuser -u companybrain -- git pull
+runuser -u companybrain -- backend/.venv/bin/pip install -q -r backend/requirements.txt
+systemctl restart companybrain-api && curl -s http://localhost:8000/api/health
+```
+After PR #42 is merged, switch LXC 2 from the PR branch to `main` once:
+```bash
+cd /opt/companybrain && runuser -u companybrain -- git switch main && runuser -u companybrain -- git pull
 systemctl restart companybrain-api
 ```
 

@@ -1,0 +1,35 @@
+#!/bin/bash
+# Creates /etc/companybrain/backend.env for the Company Brain backend (LXC 2).
+# Asks for the database password (not echoed) and generates two API keys
+# (Android, web). The password is URL-encoded, so special characters are safe.
+set -euo pipefail
+ENV_FILE=/etc/companybrain/backend.env
+
+if [ -e "$ENV_FILE" ]; then
+    read -rp "$ENV_FILE already exists. Overwrite? [y/N] " answer
+    [ "$answer" = "y" ] || { echo "Nothing changed."; exit 1; }
+fi
+
+read -rsp "Database password for user companybrain: " PW; echo
+[ -n "$PW" ] || { echo "Empty password, nothing changed."; exit 1; }
+PW_ENC=$(printf '%s' "$PW" | python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.stdin.read(), safe=""))')
+K1=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')
+K2=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')
+
+mkdir -p /etc/companybrain
+umask 027
+cat > "$ENV_FILE" <<ENV
+DATABASE_URL=postgresql://companybrain:${PW_ENC}@10.0.3.112:5432/companybrain
+APP_TIMEZONE=Europe/Helsinki
+# one key per client: Android, web
+API_KEYS=${K1},${K2}
+LOG_LEVEL=INFO
+ENV
+chown root:companybrain "$ENV_FILE"
+chmod 640 "$ENV_FILE"
+
+echo
+echo "Created $ENV_FILE"
+echo "Save these keys now and give them to the teammates privately (not in GitHub):"
+echo "  Android key: $K1"
+echo "  Web key:     $K2"

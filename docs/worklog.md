@@ -4,6 +4,28 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 
 ---
 
+## 2026-12-01 · Dima: backend deployed on LXC 2
+**Done**
+- SSH key login (ed25519) for LXC 2 and LXC 3. The password is no longer needed for deployment.
+- **LXC 3:** the PostgreSQL cluster had been initialised as `SQL_ASCII` (the containers have no system locale). The `companybrain` database was still empty (0 relations, no sessions), so it was dropped and recreated as **UTF-8** (`C.UTF-8`) with the same owner. The user, password and `pg_hba.conf` were unchanged.
+- **LXC 2** (Debian 13, Python 3.13): installed `python3-venv`, `git` and `curl`, created the system user `companybrain`, cloned the PR #42 branch to `/opt/companybrain`, venv + requirements.
+- `/etc/companybrain/backend.env` was created by the new script [`deploy/scripts/companybrain-make-env`](../deploy/scripts/companybrain-make-env). Dima entered the DB password himself, and the script generated the two API keys on the server. The secrets never went through Git or chat.
+- Schema + sample data imported (3 customers, 12 laptops, 9 tickets, 4 agreements, 8 guides). systemd service `companybrain-api` enabled and started.
+- deployment.md updated with what was different from the plan: no `sudo` (use `runuser`), `curl` not installed, UTF-8 database, the env script, switching LXC 2 to `main` after the merge.
+
+**Verified (on LXC 2)**
+- `/api/health` → `{"status":"ok","database":"ok","version":"0.2.0"}`. Without a key → 401.
+- With a key: LT-1042 → West Quay Accounting, AGR-002-2026B, HD-230/HD-218. GUIDE-101 → v2.0 with the en dash intact (UTF-8 works). Search `loans` → GUIDE-101/102/104. The PDF → 200 `application/pdf`.
+- From LXC 3 over the internal network: `http://10.0.3.111:8000/api/health` → ok (the same path Nginx will use).
+- `systemctl restart` → the service comes back. It is enabled at boot and uses about 134 MB of the container's 512 MB.
+
+**Open**
+- LXC 1 still runs the old Nginx config (wrong upstream, no `/api` on port 80). Jere does `git pull` after PR #42 is merged.
+- LXC 2 also runs Apache (port 80, reachable as `vamk.net:33011`), MariaDB and a local PostgreSQL from the LAMP template / earlier tests. They are not used by us and take memory. Not touched, to decide with the team.
+- Firewall (issue #23): port 8000 on LXC 2 should accept only 10.0.3.110.
+
+---
+
 ## 2026-12-01 · Dima: HTTPS on the forwarded port, merge of Jere's Nginx setup
 - Jere set up Nginx on LXC 1 (PRs #47–#50): config and web frontend served from the Git clone in `/application` through symlinks. HTTPS did not work.
 - Cause: the school forwards only `vamk.net:33010` → LXC 1 **port 80**, and there is no forward to 443. So `https://vamk.net:33010` reached a plain-HTTP server.
