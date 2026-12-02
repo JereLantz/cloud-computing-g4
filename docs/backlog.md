@@ -1,7 +1,8 @@
 # Backlog
 
-> The course reviews our backlog. The **master copy should be GitHub Projects** (board: *Backlog → To do → In progress → Review → Done*).
-> This file is the initial list for creating the issues. After that, keep status in GitHub, not here.
+> **The live backlog is the GitHub Projects board: [Company Brain (Group 4)](https://github.com/users/distrix11/projects/1)**
+> (columns *Todo → In Progress → Done*). Each row below is a GitHub issue (#1–#41), and its number prefix is the start of the issue title.
+> This file is the snapshot from 2026-11-27 that the issues were created from. **Update the status on the board, not here.**
 
 Legend: **B** = backend (Dima), **DB** = database, **A** = Android, **W** = web frontend, **All** = whole team.
 
@@ -23,9 +24,9 @@ Legend: **B** = backend (Dima), **DB** = database, **A** = Android, **W** = web 
 | 1.5 | Tickets: list + record (nullable device) | B | Done |
 | 1.6 | Agreements: metadata + PDF download | B | Done |
 | 1.7 | Guides: full-text search, versioning, open current/historical version, Markdown→HTML, link rewriting | B | Done |
-| 1.8 | API tests for the demo scenarios | B | Done (28 tests) |
-| 1.9 | API authentication (e.g. API key header or HTTP Basic in Nginx) | B | To do |
-| 1.10 | Request logging + error handling for DB outages (503 instead of 500) | B | To do |
+| 1.8 | API tests for the demo scenarios | B | Done (47 tests) |
+| 1.9 | API authentication: X-API-Key per client (ADR-007) | B | Done |
+| 1.10 | Request logging + error handling for DB outages (503 instead of 500) | B | Done |
 
 ## Epic 2: Database
 | # | Task | Owner | Status |
@@ -58,7 +59,8 @@ Legend: **B** = backend (Dima), **DB** = database, **A** = Android, **W** = web 
 |---|---|---|---|
 | 5.1 | Quick lookup page: laptop ID → customer + agreement PDF | W | To do |
 | 5.2 | Guide search + viewer | W | To do |
-| 5.3 | (stretch) Markdown wiki editor → needs POST/PUT /api/guides | W + B | To do |
+| 5.3a | Guide editing API: draft → edit → publish (ADR-009) | B | Done |
+| 5.3b | (stretch) Markdown wiki editor UI in the web frontend | W | To do |
 
 ## Epic 6: RAG "Ask" (optional)
 | # | Task | Owner | Status |

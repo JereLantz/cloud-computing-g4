@@ -17,7 +17,8 @@ pool = ConnectionPool(
     conninfo=settings.database_url,
     min_size=1,
     max_size=10,
-    kwargs={"row_factory": dict_row},
+    kwargs={"row_factory": dict_row, "connect_timeout": 5},
+    timeout=5,  # seconds to wait for a free connection before PoolTimeout (-> 503)
     open=False,  # opened in the application lifespan (app/main.py)
 )
 

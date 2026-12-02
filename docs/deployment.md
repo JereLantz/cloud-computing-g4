@@ -1,13 +1,26 @@
 # Deployment to Proxmox (3 LXC containers)
 
-> Status: **draft**. The commands are prepared but not yet run on the real Proxmox. IP addresses are placeholders.
-> Update this file with the real values when we deploy.
+> Status (2026-12-01): all three containers are set up. LXC 2 runs the backend from the PR #42 branch until it is merged.
+> LXC 1 still has to `git pull` the new Nginx config (HTTPS on port 80, upstream 10.0.3.111).
+> **Never write real passwords or API keys in this file: the repository is public.**
+> The container password comes from the teacher. It is shared privately in the team, never in Git.
 
-| Container | Hostname | IP | Software | Open ports |
+| Container | Hostname | IP | Software | Listens on |
 |---|---|---|---|---|
-| LXC 1 | `harri-lamp-10` | `10.0.3.110` | Debian, Nginx | 80, 443 (from clients) |
-| LXC 2 | `harri-lamp-11` | `10.0.3.111` | Debian, Python 3.11+, the backend | 8000 (from LXC 1 only) |
-| LXC 3 | `harri-lamp-12` | `10.0.3.112` | Debian, PostgreSQL | 5432 (from LXC 2 only) |
+| LXC 1 | `harri-lamp-10` | `10.0.3.110` | Debian, Nginx | 80 (**HTTPS**) |
+| LXC 2 | `harri-lamp-11` | `10.0.3.111` | Debian 13, Python 3.13, the backend (systemd `companybrain-api`) | 8000 (from LXC 1 only) |
+| LXC 3 | `harri-lamp-12` | `10.0.3.112` | Debian 13, PostgreSQL 17, database in **UTF-8** | 5432 (from LXC 2 only) |
+
+## Access from outside (school port forwarding)
+
+| External | → Container | Purpose |
+|---|---|---|
+| `vamk.net:23010` / `23011` / `23012` | LXC 1 / 2 / 3, port 22 | SSH: `ssh root@vamk.net -p 23011` |
+| `vamk.net:33010` | LXC 1, port 80 | **Public URL of the app: `https://vamk.net:33010`** |
+| `vamk.net:33011` / `33012` | LXC 2 / 3, port 80 | Not used. The backend and the DB are not exposed to the internet. |
+
+Only port 80 of each container is forwarded and there is no forward for 443, so **Nginx serves HTTPS on port 80**
+(`listen 80 ssl`). A plain `http://` request is redirected to `https://` (ADR-010).
 
 ## LXC 3: PostgreSQL
 
@@ -18,9 +31,15 @@ createuser --interactive
 psql
 ALTER USER companybrain WITH PASSWORD '[REDACTED]';
 \q
-createdb myDatabaseName -U companybrain
 exit
+# create the database as UTF-8 (see the note below)
+su - postgres -c "createdb --encoding=UTF8 --template=template0 --locale=C.UTF-8 --owner=companybrain companybrain"
 ```
+> **Encoding:** the containers have no system locale, so PostgreSQL was initialised with `SQL_ASCII`, and a plain
+> `createdb` inherits it. With `SQL_ASCII` non-ASCII text (e.g. the en dash in `08:00–16:00`) breaks the API.
+> Always create the database with `--encoding=UTF8 --template=template0`. Check with
+> `su - postgres -c "psql -Atc 'select pg_encoding_to_char(encoding) from pg_database where datname=\$\$companybrain\$\$'"` → `UTF8`.
+> On 2026-12-01 the empty `companybrain` database was recreated this way.
 - `/etc/postgresql/17/main/postgresql.conf`: `listen_addresses = '*'`
 - `/etc/postgresql/17/main/pg_hba.conf`: allow only the backend container:
   ```
@@ -31,57 +50,83 @@ exit
 ## LXC 2: Backend API
 
 ```bash
-apt update && apt install -y python3 python3-venv git
+apt update && apt install -y python3 python3-venv git curl
+# the LAMP template also starts Apache, MariaDB and PostgreSQL here: not used by the backend, so switch them off
+systemctl disable --now apache2 mariadb postgresql
 useradd --system --home /opt/companybrain --shell /usr/sbin/nologin companybrain
-git clone https://github.com/JereLantz/cloud-computing-g4 /opt/companybrain
+git clone https://github.com/JereLantz/cloud-computing-g4 /opt/companybrain   # add --branch <name> to deploy a PR branch
 cd /opt/companybrain/backend
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
-mkdir -p /etc/companybrain
-cat > /etc/companybrain/backend.env <<'ENV'
-DATABASE_URL=postgresql://companybrain:CHANGE-ME@10.0.0.13:5432/companybrain
-APP_TIMEZONE=Europe/Helsinki
-ENV
-chmod 640 /etc/companybrain/backend.env && chown root:companybrain /etc/companybrain/backend.env
-
-# first time: create the tables and import the sample data
-set -a; . /etc/companybrain/backend.env; set +a
-.venv/bin/python -m scripts.import_sample_data
+# secrets: asks for the DB password (hidden) and generates two API keys (Android, web)
+cp /opt/companybrain/deploy/scripts/companybrain-make-env /usr/local/sbin/ && chmod 700 /usr/local/sbin/companybrain-make-env
+companybrain-make-env          # run it in an interactive SSH session (ssh -t ...)
 
 chown -R companybrain:companybrain /opt/companybrain
-cp ../deploy/systemd/companybrain-api.service /etc/systemd/system/
+# first time: create the tables and import the sample data (as the service user; there is no sudo)
+runuser -u companybrain -- bash -c 'set -a; . /etc/companybrain/backend.env; set +a; .venv/bin/python -m scripts.import_sample_data'
+
+cp /opt/companybrain/deploy/systemd/companybrain-api.service /etc/systemd/system/
 systemctl daemon-reload && systemctl enable --now companybrain-api
 curl http://localhost:8000/api/health        # -> {"status":"ok","database":"ok",...}
+journalctl -u companybrain-api -f            # live log: one line per request + errors
 ```
+`companybrain-make-env` prints the two keys once: give them to the teammates privately (not in Git or the chat history of the repo).
+Show them again on LXC 2: `grep ^API_KEYS /etc/companybrain/backend.env`.
+To revoke a key: remove it from `API_KEYS` and run `systemctl restart companybrain-api`.
 Unit file: [`deploy/systemd/companybrain-api.service`](../deploy/systemd/companybrain-api.service).
 
 **Update to a new version:**
 ```bash
-cd /opt/companybrain && sudo -u companybrain git pull
-sudo -u companybrain backend/.venv/bin/pip install -r backend/requirements.txt
+cd /opt/companybrain && runuser -u companybrain -- git pull
+runuser -u companybrain -- backend/.venv/bin/pip install -q -r backend/requirements.txt
+systemctl restart companybrain-api && curl -s http://localhost:8000/api/health
+```
+After PR #42 is merged, switch LXC 2 from the PR branch to `main` once:
+```bash
+cd /opt/companybrain && runuser -u companybrain -- git switch main && runuser -u companybrain -- git pull
 systemctl restart companybrain-api
 ```
 
 ## LXC 1: Nginx
 
+The repository is cloned to `/application`. Nginx reads its config and the web frontend **directly from the clone**
+through symlinks, so an update is just `git pull` + reload.
+
 ```bash
-apt update && apt install -y nginx
+apt update && apt install -y nginx git
+git clone https://github.com/JereLantz/cloud-computing-g4 /application
+# the containers come from a LAMP template: make sure Apache does not hold port 80
+systemctl disable --now apache2 2>/dev/null || true
+
 # self-signed certificate for the course environment
 openssl req -x509 -nodes -newkey rsa:2048 -days 365 \
   -keyout /etc/ssl/private/companybrain.key -out /etc/ssl/certs/companybrain.crt \
-  -subj "/CN=companybrain.local"
+  -subj "/CN=vamk.net"
 ln -s /application/deploy/nginx/companybrain.conf /etc/nginx/sites-available/companybrain
 ln -s /application/deploy/nginx/companybrain.conf /etc/nginx/sites-enabled/companybrain
-rm /etc/nginx/sites-enabled/default
+rm -f /etc/nginx/sites-enabled/default
 nginx -t && systemctl reload nginx
-curl -k https://vamk.net:33010/api/health
 ```
-Config: [`deploy/nginx/companybrain.conf`](../deploy/nginx/companybrain.conf). The web frontend build goes to `/var/www/companybrain`.
+Config: [`deploy/nginx/companybrain.conf`](../deploy/nginx/companybrain.conf). Web frontend files: `/application/web`.
 
-> Android and self-signed certificates: for the demo, the Android app must trust our certificate
-> (network security config with the certificate in `res/raw`). Plain HTTP for testing on the LAN is also an option, but then it must be allowed with `usesCleartextTraffic`.
+**Check** (from your own computer):
+```bash
+curl -k https://vamk.net:33010/                 # web frontend (-k: self-signed certificate)
+curl -kI http://vamk.net:33010/                 # -> 301 Location: https://vamk.net:33010/
+curl -k https://vamk.net:33010/api/health       # -> {"status":"ok",...} once LXC 2 runs
+```
+
+**Update** (config or web frontend changed in `main`):
+```bash
+cd /application && git pull && nginx -t && systemctl reload nginx
+```
+
+> **Self-signed certificate:** the browser shows a warning once ("Advanced → Proceed").
+> The Android app must trust our certificate: put `companybrain.crt` in `res/raw` and reference it
+> from a network security config (`res/xml/network_security_config.xml`), limited to the domain `vamk.net`.
 
 ## Firewall (Proxmox firewall or `nftables` in each container)
-- LXC 1: allow 80/443 from the client network
-- LXC 2: allow 8000 **only** from 10.0.0.11
-- LXC 3: allow 5432 **only** from 10.0.0.12
+- LXC 1: allow 80 from anywhere (it is the public entry point)
+- LXC 2: allow 8000 **only** from 10.0.3.110
+- LXC 3: allow 5432 **only** from 10.0.3.111

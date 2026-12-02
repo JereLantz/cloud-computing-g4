@@ -1,6 +1,6 @@
 # Company Brain API
 
-Version 0.1.0 · Backend owner: Dima
+Version 0.2.0 · Backend owner: Dima
 
 This document is the **contract** between the backend and the clients (Android app, web frontend).
 If you need a new field or endpoint, open a GitHub issue first, so the backend and this file are changed together.
@@ -16,8 +16,9 @@ If you need a new field or endpoint, open a GitHub issue first, so the backend a
 | Format | JSON, UTF-8. Dates are `YYYY-MM-DD`. Timestamps are ISO 8601 with a UTC offset (`2026-11-20T17:30:00+02:00`). |
 | IDs | IDs from the sample data (`CUST-002`, `LT-1042`, `HD-218`, `AGR-002-2026B`, `GUIDE-101`). Lookups are case-insensitive: `lt-1042` also works. |
 | `on` parameter | Many endpoints accept `?on=YYYY-MM-DD`, the reference date that decides which agreements and guides are *in force*. Defaults to **today in Europe/Helsinki**. The demo scenarios use `on=2026-11-20`. |
-| Errors | `404 {"detail": "Customer 'CUST-999' not found"}`, `422` for invalid parameters (e.g. a bad date), with FastAPI's standard error body. |
-| Authentication | None yet (see the backlog: *API authentication*). |
+| Authentication | Header **`X-API-Key: <key>`** on every request except `/api/health`. Each client (Android, web) gets its own key from the backend owner. Never commit keys to Git. See [Authentication](#authentication). |
+| Errors | Always JSON `{"detail": "..."}`. See [Errors](#errors). |
+| Request ID | Every response has an `X-Request-ID` header (you may also send your own). Include it in bug reports so the backend log line can be found. |
 
 ## Endpoints overview
 
@@ -35,7 +36,41 @@ If you need a new field or endpoint, open a GitHub issue first, so the backend a
 | GET | `/api/guides?q=&status=&on=` | Search guides | Search support guides |
 | GET | `/api/guides/{guide_id}?version=&on=` | Open a guide (Markdown + HTML) | Open the current version |
 | GET | `/api/guides/{guide_id}/versions` | Version history of a guide | (versioning) |
+| POST | `/api/guides` | Create a new guide (draft) | Wiki editor (optional web feature) |
+| POST | `/api/guides/{guide_id}/versions` | Start a new version (draft) | Wiki editor |
+| PUT | `/api/guides/{guide_id}/versions/{version}` | Edit a draft | Wiki editor |
+| DELETE | `/api/guides/{guide_id}/versions/{version}` | Delete a draft | Wiki editor |
+| POST | `/api/guides/{guide_id}/versions/{version}/publish` | Publish a draft, archive the old version | Wiki editor |
 | POST | `/api/ask` | *Planned:* RAG question answering | Optional feature |
+
+---
+
+## Authentication
+
+```
+GET /api/devices/LT-1042
+X-API-Key: <your key>
+```
+- No key or a wrong key → `401 {"detail": "Missing or invalid API key (header X-API-Key)"}`.
+- In Swagger UI (`/docs`), click **Authorize** and paste the key.
+- **Android (OkHttp/Retrofit):** add the header in an interceptor. Keep the key in `local.properties` → `BuildConfig`, not in the source code.
+- **Web:** send the header with `fetch`. A plain `<a href>` to the PDF cannot send headers, so open PDFs like this:
+  ```js
+  const r = await fetch(pdfUrl, { headers: { "X-API-Key": API_KEY } });
+  window.open(URL.createObjectURL(await r.blob()));
+  ```
+- Local development: if `API_KEYS` is empty in `backend/.env`, authentication is switched off (the server logs a warning).
+
+## Errors
+
+| Status | When | Body example |
+|---|---|---|
+| 401 | Missing / wrong API key | `{"detail": "Missing or invalid API key (header X-API-Key)"}` |
+| 404 | Record not found | `{"detail": "Customer 'CUST-999' not found"}` |
+| 409 | Conflict in guide editing (version exists, not a draft, wrong publish date) | `{"detail": "Version 2.0 is published; only drafts can be edited"}` |
+| 422 | Invalid parameter or body (bad date, empty title, …) | FastAPI's standard validation error: `{"detail": [{"loc": [...], "msg": "..."}]}` |
+| 503 | Database unavailable (temporary). Show "try again" to the user | `{"detail": "Database unavailable"}` |
+| 500 | Bug in the backend. Report it with the `X-Request-ID` | `{"detail": "Internal server error"}` |
 
 ---
 
@@ -43,10 +78,11 @@ If you need a new field or endpoint, open a GitHub issue first, so the backend a
 
 ### `GET /api/health`
 
+No API key needed.
 ```json
-{"status": "ok", "database": "ok", "version": "0.1.0"}
+{"status": "ok", "database": "ok", "version": "0.2.0"}
 ```
-If the database is unreachable, the request fails with HTTP 500.
+If the database is unreachable: `503 {"detail": "Database unavailable"}`.
 
 ## Customers
 
@@ -253,6 +289,43 @@ Links between guides are rewritten from file names to **`/guides/{guide_id}`**. 
 
 ### `GET /api/guides/{guide_id}/versions`
 All versions, newest first: `[{"guide_id": "GUIDE-101", "version": "3.0", "status": "draft", …}, …]`
+
+## Editing guides (wiki)
+
+Workflow: **create a draft → edit it (any number of times) → publish**.
+Published and archived versions are never changed or deleted. A change always becomes a new version, so the history ("what applied on 12 November?") stays correct.
+All editing endpoints return the same `GuideDetail` object as `GET /api/guides/{guide_id}`.
+In new content, link to another guide with `[text](/guides/GUIDE-103)`.
+
+### `POST /api/guides`: new guide
+```json
+{"title": "Printer offline", "content_markdown": "# Printer offline\n\n## Check\n…", "guide_id": null}
+```
+`guide_id` is optional (`GUIDE-` + at least 3 digits). If left out, the next free id is used (e.g. `GUIDE-107`).
+→ `201` with version `1.0`, status `draft`. `409` if the id already exists.
+
+### `POST /api/guides/{guide_id}/versions`: new version of an existing guide
+```json
+{"title": "After-hours support", "content_markdown": "…", "version": null}
+```
+`version` is optional. If left out, it is the next major version (`4.0` after `3.0`).
+→ `201` draft. `409` if that version exists, `404` if the guide does not exist.
+The currently published version stays in force until the draft is published.
+
+### `PUT /api/guides/{guide_id}/versions/{version}`: edit a draft
+Body: `{"title": "...", "content_markdown": "..."}` → `200`. `409` if the version is not a draft.
+
+### `DELETE /api/guides/{guide_id}/versions/{version}`: delete a draft
+→ `204` (no body). `409` if the version is not a draft.
+
+### `POST /api/guides/{guide_id}/versions/{version}/publish`: publish
+Body (optional): `{"effective_from": "2026-12-01"}`. The default is today.
+- The draft becomes `published` from `effective_from`.
+- The previously published version becomes `archived` with `effective_until` = the day before, so it stays in force until then.
+- `409` if `effective_from` is not after the start date of the current published version.
+
+Example: publishing the sample draft `GUIDE-101` v3.0 (pickup moves to Office C) with `effective_from: 2026-12-01`. Afterwards:
+`?on=2026-11-30` → v2.0 (Office B), `?on=2026-12-01` → v3.0 (Office C), `?on=2026-11-12` → v1.0 (Office A).
 
 ---
 
