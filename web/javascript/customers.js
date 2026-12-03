@@ -1,12 +1,24 @@
 //@ts-check
 
+import { API_KEY_COOKIE_NAME, getCookie } from "./modules/cookies.js";
+
+/**
+ * Div element on the page for displaying data
+ */
+const dataContainer = document.getElementById("data_container")
+
 /**
  * fetch all customer data from the backend
  * @returns {Promise<{customer_id: string, organisation_name: string, site: string, support_email: string}[]>}
+ * @throws {Error}
  */
 async function getCustomers() {
-    //TODO: Code for getting the api key
-    const res = await fetch("/api/customers", {headers: { "X-API-Key": "" }})
+    const apiKey = getCookie(API_KEY_COOKIE_NAME)
+    if(apiKey == "") {
+        throw new Error("cookie does not exist")
+    }
+
+    const res = await fetch("/api/customers", {headers: { "X-API-Key": apiKey }})
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     return res.json()
@@ -21,8 +33,6 @@ async function getCustomers() {
     * @param {string} customers[].support_email
     */
 function renderCustomerTable(customers){
-    const dataContainer = document.getElementById("data_container")
-
     if(dataContainer === null) {
         console.log("data container is null")
         return
@@ -79,8 +89,22 @@ function renderCustomerTable(customers){
     }
 }
 
-document.body.addEventListener("load", async () => {
-    const customerData = await getCustomers()
+/**
+ * function that executes on page load.
+ * It fetches the customer data and displays it on the screen
+ */
+async function onPageLoad(){
+    let customerData
+    try {
+        customerData = await getCustomers()
+    }
+    catch(err) {
+        console.log(err)
+        if(dataContainer != null) {
+            dataContainer.textContent = /** @type {string}*/ (err)
+        }
+        return
+    }
 
     renderCustomerTable(customerData)
-})
+} onPageLoad()

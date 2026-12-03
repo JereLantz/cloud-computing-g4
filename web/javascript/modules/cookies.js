@@ -4,7 +4,7 @@
  * The name of the cookie used in the app
  * @readonly
  */
-const API_KEY_COOKIE_NAME = "company-brain-api-cookie"
+export const API_KEY_COOKIE_NAME = "company-brain-api-cookie"
 
 /**
     * Get the value stored in a cookie with name specified in the input
