@@ -9,12 +9,24 @@
     <title>Home page</title>
 </head>
 <body>
+        <a id="logo_link" href="/">
+            <img src="/assets/ember_island-logo.png" alt="Ember Island company logo">
+        </a>
         <nav id="navigation_bar">
+            <a href="/">Front page</a>
             <a href="/customers.html">Customers</a>
             <a href="/devices.html">Devices</a>
             <a href="/support_guides.html">Support guides</a>
             <a href="/ask.html">Ask</a>
         </nav>
-        <div id="page_content"></div>
+        <div id="page_content">
+            <div id="data_container">
+                <h2>Enter valid API key</h2>
+                <p>A valid api key is required for fetching data</p>
+                <input type="text" placeholder="Enter API key">
+                <button type="button" id="set_api_key_button">Set API key</button>
+                <div id="api_key_feedback"></div>
+            </div>
+        </div>
 </body>
 </html>
