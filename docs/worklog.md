@@ -4,6 +4,15 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 
 ---
 
+## 2026-12-02 · Dima: PRs #51 and #42 merged
+- Jere confirmed that we can merge our own PRs (GitHub never lets the author *approve* their own PR, and `main` has no branch protection). Merged **#51** (CI) and **#42** (backend auth, errors, guide editing, deployment docs).
+- CI on `main` after the merges: green, 28 tests after #51 and 47 after #42. Issues #13, #14 and #31 closed automatically and moved to *Done* on the board.
+- **Mistake:** #42 was merged with "delete branch", while PR #52 (RAG) was based on that branch. GitHub closed #52 instead of retargeting it. The code was not lost (branch `feature/backend-rag-retrieval`). The branch was updated with `main` (conflict only in this work log) and opened again as a new PR against `main`.
+- Lesson: when a PR is stacked on another, retarget it to `main` **before** merging and deleting the base branch.
+- Local note: Python 3.14 was replaced by 3.15 (Python Install Manager), so the local `backend/.venv` was recreated with 3.15. All dependencies install and the tests pass.
+
+---
+
 ## 2026-12-01 · Dima: backend deployed on LXC 2
 **Done**
 - SSH key login (ed25519) for LXC 2 and LXC 3. The password is no longer needed for deployment.
@@ -22,9 +31,23 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 **Open**
 - LXC 1 still runs the old Nginx config (wrong upstream, no `/api` on port 80). Jere does `git pull` after PR #42 is merged.
 - ~~Unused services on LXC 2~~ → done, see below.
+- Firewall (issue #23): port 8000 on LXC 2 should accept only 10.0.3.110.
 
 **Cleanup on LXC 2 (same day):** Apache (served the template's `info.php` publicly on `vamk.net:33011`), MariaDB (template `student_db`) and a local PostgreSQL (only the default empty `postgres` database) were **stopped and disabled, not removed**. Memory used went from 177 MB to 139 MB of 512 MB, and `vamk.net:33011` no longer answers. The backend kept running (`/api/health` ok). To undo: `systemctl enable --now apache2 mariadb postgresql`.
-- Firewall (issue #23): port 8000 on LXC 2 should accept only 10.0.3.110.
+
+---
+
+## 2026-12-01 · Dima: CI workflow and RAG retrieval
+**CI** (branch `feature/ci-tests`): GitHub Actions workflow `.github/workflows/backend-tests.yml` runs pytest against a PostgreSQL 17 service container on every PR that touches the backend, database or sample data, and on pushes to `main`. Documented in development.md, badge in the README.
+
+**RAG retrieval** (branch `feature/backend-rag-retrieval`, first built on top of PR #42, issues #33 and #34, ADR-011):
+- `app/rag/chunking.py`: splits guides at `##` headings and agreement PDF text into metadata + sections, joining the hard-wrapped PDF lines.
+- `app/rag/retrieval.py`: exact lookups for `LT-`/`CUST-`/`HD-` identifiers, agreement sections in force on the date, the best guide sections in force (PostgreSQL full-text search, OR-ed question words). Each passage has a citation number and a URL.
+- `POST /api/ask/sources` returns the passages. `POST /api/ask` with a language model is still planned.
+
+**Verified**
+- `pytest`: 57 passed (10 new). LT-1042 scenario → laptop, HD-218, CUST-002, Premium agreement sections *Loan laptop coverage* and *After-hours handling*, loan guide v2.0. Not the expired agreement and not the draft (Office C). A pickup question on 2026-11-12 → v1.0 *Office A*. CUST-001 → *no loan entitlement*. The weather question → no passages. `LT-9999` → reported in `not_found`.
+- The CI workflow's YAML was checked locally. It runs for real only on GitHub after the branch is pushed.
 
 ---
 

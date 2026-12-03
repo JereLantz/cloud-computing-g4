@@ -36,6 +36,7 @@ backend/app/
 ├── schemas.py       response models = the JSON contract (Pydantic)
 ├── repository.py    ALL SQL queries (data access layer)
 ├── guide_render.py  Markdown -> HTML, rewriting links between guides
+├── rag/             Ask feature: split guides/agreements into sections, retrieve passages (ADR-011)
 └── routers/         one file per resource: customers, devices, tickets, agreements, guides
 ```
 

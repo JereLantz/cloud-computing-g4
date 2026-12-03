@@ -152,6 +152,43 @@ class GuidePublish(BaseModel):
     )
 
 
+# --- Ask / RAG retrieval ------------------------------------------------------------
+class AskRequest(BaseModel):
+    question: str = Field(
+        min_length=3, max_length=1000,
+        examples=["Does LT-1042 qualify for a loan laptop on Friday evening?"],
+    )
+    on: date | None = Field(
+        None, description="Date the question is about (which agreement/guide is in force). Default: today.",
+        examples=["2026-11-20"],
+    )
+
+
+class Passage(BaseModel):
+    ref: int = Field(description="Citation number: [1], [2], …")
+    source_type: Literal["device", "ticket", "customer", "agreement", "guide"]
+    source_id: str = Field(examples=["AGR-002-2026B"])
+    title: str = Field(examples=["Premium IT support agreement (AGR-002-2026B)"])
+    section: str | None = Field(examples=["Loan laptop coverage"])
+    text: str
+    url: str = Field(description="Where the client can open the source.", examples=["/api/agreements/AGR-002-2026B/pdf"])
+    score: float = Field(description="Full-text relevance (1.0 for exact identifier lookups).")
+
+
+class Identifiers(BaseModel):
+    device: list[str]
+    customer: list[str]
+    ticket: list[str]
+
+
+class RetrievalResult(BaseModel):
+    question: str
+    on: date
+    identifiers: Identifiers = Field(description="IDs recognised in the question.")
+    not_found: list[str] = Field(description="Recognised IDs that do not exist in the data.")
+    passages: list[Passage]
+
+
 class Health(BaseModel):
     status: Literal["ok"]
     database: Literal["ok"]

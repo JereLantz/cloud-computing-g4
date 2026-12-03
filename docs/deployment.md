@@ -1,6 +1,6 @@
 # Deployment to Proxmox (3 LXC containers)
 
-> Status (2026-12-01): all three containers are set up. LXC 2 runs the backend from the PR #42 branch until it is merged.
+> Status (2026-12-02): all three containers are set up. LXC 2 runs the backend from `main` (switched after #42 was merged).
 > LXC 1 still has to `git pull` the new Nginx config (HTTPS on port 80, upstream 10.0.3.111).
 > **Never write real passwords or API keys in this file: the repository is public.**
 > The container password comes from the teacher. It is shared privately in the team, never in Git.

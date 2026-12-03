@@ -79,3 +79,19 @@ Format: context → decision → consequences. Add new entries at the bottom; do
 **Alternatives:** (a) plain HTTP on 80; (b) HTTPS on 80 (`listen 80 ssl`); (c) ask the teacher for a 443 forward.
 **Decision:** (b) Nginx speaks TLS on port 80 with a self-signed certificate. A plain `http://` request gets Nginx's error 497, which we turn into a redirect to `https://` on the same host and port.
 **Consequences:** The public URL is `https://vamk.net:33010`. Browsers warn about the self-signed certificate. The Android app must trust it with a network security config. If the teacher later gives a 443 forward, only the `listen` line changes.
+
+## ADR-011 RAG retrieval: exact lookups + sections + PostgreSQL full-text search
+*2026-12-01 · Dima · Accepted*
+
+**Context:** The optional Ask feature must answer questions such as "LT-1042 will not start, does the agreement include a loan laptop, and who handles it on Friday evening?" from the company's own data, and show its sources.
+**Decision:** Retrieval is built first and on its own (`app/rag/`, `POST /api/ask/sources`):
+1. Exact lookups for identifiers in the question (`LT-`, `CUST-`, `HD-`), which give hard facts and the customer.
+2. The agreement **in force on the date** for that customer, split into its sections (`Loan laptop coverage`, `After-hours handling`, …).
+3. Guide sections (split at `##` headings) of the versions **in force on the date**, ranked with PostgreSQL full-text search. The question's words are OR-ed, so a long natural-language question still matches.
+Sections are built on the fly from the stored Markdown and PDF text. Nothing is precomputed.
+**Why:**
+- Exact IDs and dates make the hard part (which agreement or guide applies) deterministic. A language model must not guess it.
+- Section-level passages keep citations precise ("Loan laptop coverage" of AGR-002-2026B).
+- Full-text search reuses PostgreSQL, with no extra service. Vector search is an option for later, as the assignment suggests.
+- Drafts are never in force, so a draft that conflicts with a published guide cannot leak into an answer.
+**Consequences:** Building sections at request time is fine for the sample size (8 guides, 4 agreements). With thousands of documents, sections would be stored in a table with a GIN index. Generation (`POST /api/ask`) will send exactly these passages to the model and must cite them.
