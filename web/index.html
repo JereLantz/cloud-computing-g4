@@ -6,6 +6,7 @@
     <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" 
     integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"
     crossorigin="anonymous"></script>
+    <script type="module" src="/javascript/index.js" defer></script>
     <title>Home page</title>
 </head>
 <body>
@@ -23,7 +24,7 @@
             <div id="data_container">
                 <h2>Enter valid API key</h2>
                 <p>A valid api key is required for fetching data</p>
-                <input type="text" placeholder="Enter API key">
+                <input type="text" placeholder="Enter API key" id="api_key_input">
                 <button type="button" id="set_api_key_button">Set API key</button>
                 <div id="api_key_feedback"></div>
             </div>
