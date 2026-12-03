@@ -4,6 +4,18 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 
 ---
 
+## 2026-12-03 · Dima: firewall on LXC 2, board cleanup
+- HTTPS works from outside after Jere pulled the new Nginx config: `https://vamk.net:33010/api/health` → ok.
+- Board: closed #17 (sample data imported), #21 (backend systemd service) and #22 (Nginx with HTTPS). Left #45 to Jere, since it is his issue.
+- **Firewall on LXC 2** (issue #23): an nftables table `inet companybrain` lets port 8000 accept only 10.0.3.110 (Nginx) and localhost. The rule file is [`deploy/nftables/companybrain-lxc2.nft`](../deploy/nftables/companybrain-lxc2.nft), loaded at boot through `include "/etc/nftables.d/*.nft"` in `/etc/nftables.conf`.
+
+**Verified**
+- Before the rule: LXC 3 → `10.0.3.111:8000` was open. After: blocked (the drop counter counts the attempts).
+- Through Nginx from outside: `https://vamk.net:33010/api/health` → 200. Localhost on LXC 2 → ok. SSH unaffected.
+- `systemctl restart nftables` (the same files are loaded at boot) → the table and its 3 rules are back, the API still works.
+
+---
+
 ## 2026-12-01 · Dima: backend deployed on LXC 2
 **Done**
 - SSH key login (ed25519) for LXC 2 and LXC 3. The password is no longer needed for deployment.

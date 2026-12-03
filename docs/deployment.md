@@ -126,7 +126,23 @@ cd /application && git pull && nginx -t && systemctl reload nginx
 > The Android app must trust our certificate: put `companybrain.crt` in `res/raw` and reference it
 > from a network security config (`res/xml/network_security_config.xml`), limited to the domain `vamk.net`.
 
-## Firewall (Proxmox firewall or `nftables` in each container)
-- LXC 1: allow 80 from anywhere (it is the public entry point)
-- LXC 2: allow 8000 **only** from 10.0.3.110
-- LXC 3: allow 5432 **only** from 10.0.3.111
+## Firewall (`nftables` in each container)
+
+| Container | Rule | Status |
+|---|---|---|
+| LXC 1 | port 80 open to everyone (public entry point) | default, nothing to do |
+| LXC 2 | port 8000 **only** from 10.0.3.110 (Nginx) and localhost | **done 2026-12-03** |
+| LXC 3 | port 5432 **only** from 10.0.3.111 | enforced by `pg_hba.conf` (other hosts cannot log in). An nftables rule like the one below would also close the port itself. |
+
+**LXC 2:** [`deploy/nftables/companybrain-lxc2.nft`](../deploy/nftables/companybrain-lxc2.nft) creates its own table `inet companybrain`
+that only looks at TCP port 8000, so SSH and outgoing connections (to the database) are not affected.
+```bash
+mkdir -p /etc/nftables.d
+cp /opt/companybrain/deploy/nftables/companybrain-lxc2.nft /etc/nftables.d/companybrain.nft
+# load everything in /etc/nftables.d at boot (once)
+grep -q 'nftables.d' /etc/nftables.conf || echo 'include "/etc/nftables.d/*.nft"' >> /etc/nftables.conf
+nft -c -f /etc/nftables.conf && nft -f /etc/nftables.d/companybrain.nft
+nft list table inet companybrain        # the drop rule has a counter of blocked attempts
+```
+Check: from LXC 3, `timeout 5 bash -c "</dev/tcp/10.0.3.111/8000"` fails, while `https://vamk.net:33010/api/health` still works.
+To remove it: `nft delete table inet companybrain` and delete the file.
