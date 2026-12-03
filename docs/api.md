@@ -41,7 +41,8 @@ If you need a new field or endpoint, open a GitHub issue first, so the backend a
 | PUT | `/api/guides/{guide_id}/versions/{version}` | Edit a draft | Wiki editor |
 | DELETE | `/api/guides/{guide_id}/versions/{version}` | Delete a draft | Wiki editor |
 | POST | `/api/guides/{guide_id}/versions/{version}/publish` | Publish a draft, archive the old version | Wiki editor |
-| POST | `/api/ask` | *Planned:* RAG question answering | Optional feature |
+| POST | `/api/ask/sources` | RAG retrieval: passages (with citations) that answer a question | Optional feature |
+| POST | `/api/ask` | *Planned:* RAG answer from a language model | Optional feature |
 
 ---
 
@@ -329,9 +330,50 @@ Example: publishing the sample draft `GUIDE-101` v3.0 (pickup moves to Office C)
 
 ---
 
-## Planned: `POST /api/ask` (optional RAG feature)
+## Ask (RAG, optional feature)
 
-Draft contract, not implemented yet:
+The Ask feature has two steps: **retrieval** (find the passages that can answer the question) and **generation** (a language model writes the answer from those passages). Retrieval is implemented. Generation waits for the choice of language model.
+
+### `POST /api/ask/sources`: retrieval only
+
+Request (`on` is optional, default today):
+```json
+{"question": "Laptop LT-1042 will not start. Does the customer's agreement include a loan laptop, and who handles the request on Friday evening?", "on": "2026-11-20"}
+```
+
+How the passages are chosen:
+1. **Identifiers** in the question (`LT-1234`, `CUST-123`, `HD-123`) are looked up exactly: laptop facts, its 3 newest tickets, the customer.
+2. **Agreements in force on `on`** for those customers are split into sections. `Agreement details` (plan, validity) is always included, other sections only when they match the question.
+3. **Guide sections** of the versions in force on `on` (never drafts) are ranked with PostgreSQL full-text search, and the best 4 are included.
+
+Response (shortened):
+```json
+{
+  "question": "Laptop LT-1042 will not start. …",
+  "on": "2026-11-20",
+  "identifiers": {"device": ["LT-1042"], "customer": [], "ticket": []},
+  "not_found": [],
+  "passages": [
+    {"ref": 1, "source_type": "device", "source_id": "LT-1042", "title": "Laptop LT-1042", "section": null,
+     "text": "Laptop LT-1042: Dell Latitude 5450, … status in_repair, … Owned by West Quay Accounting (CUST-002).",
+     "url": "/api/devices/LT-1042", "score": 1.0},
+    {"ref": 3, "source_type": "ticket", "source_id": "HD-218", "title": "Ticket HD-218", "section": null,
+     "text": "Ticket HD-218 opened 2026-11-13, status resolved: Laptop will not start. …", "url": "/api/tickets/HD-218", "score": 1.0},
+    {"ref": 7, "source_type": "agreement", "source_id": "AGR-002-2026B", "title": "Premium IT support agreement (AGR-002-2026B)",
+     "section": "Loan laptop coverage", "text": "One loan laptop is included for an eligible failed company laptop. …",
+     "url": "/api/agreements/AGR-002-2026B/pdf", "score": 0.023},
+    {"ref": 12, "source_type": "guide", "source_id": "GUIDE-101", "title": "Loan device policy (v2.0)",
+     "section": "Pickup and return", "text": "The current pickup point is Office B. …", "url": "/guides/GUIDE-101", "score": 0.017}
+  ]
+}
+```
+- `source_type`: `device`, `ticket`, `customer`, `agreement` or `guide`. `url` opens the source (the PDF, or a guide link `/guides/{id}` as elsewhere).
+- `score`: 1.0 for exact identifier lookups, otherwise the full-text relevance.
+- `not_found`: identifiers in the question that do not exist (e.g. `LT-9999`). If `passages` is empty, the data cannot answer the question.
+
+### Planned: `POST /api/ask`: answer with citations
+
+Draft contract, not implemented yet. It uses the passages of `/api/ask/sources`:
 
 Request
 ```json

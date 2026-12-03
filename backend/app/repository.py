@@ -240,6 +240,51 @@ def guide_versions(conn: Connection, guide_id: str) -> list[dict]:
     ).fetchall()
 
 
+def guides_in_force(conn: Connection, on: date) -> list[dict]:
+    """Every guide version in force on `on` with its content (used by RAG retrieval)."""
+    return conn.execute(
+        f"""SELECT g.guide_id, g.version, g.title, g.status, g.content_md
+            FROM guides g WHERE {_GUIDE_IN_FORCE} ORDER BY g.guide_id""",
+        {"on": on},
+    ).fetchall()
+
+
+def agreement_texts_in_force(conn: Connection, customer_ids: list[str], on: date) -> list[dict]:
+    """Agreements in force on `on` for these customers, with the extracted PDF text."""
+    if not customer_ids:
+        return []
+    return conn.execute(
+        """SELECT agreement_id, customer_id, title, support_plan, valid_from, valid_until, pdf_text
+           FROM agreements
+           WHERE customer_id = ANY(%(ids)s) AND %(on)s::date BETWEEN valid_from AND valid_until
+           ORDER BY customer_id, valid_from DESC""",
+        {"ids": customer_ids, "on": on},
+    ).fetchall()
+
+
+def rank_texts(conn: Connection, question: str, texts: list[str]) -> list[float]:
+    """Relevance of each text to the question (0 = no common word), using PostgreSQL full-text search.
+
+    The question is turned into an OR query of its stemmed words, so a passage does not
+    need to contain *every* word of a long natural-language question ('loans' matches 'loan',
+    stop words like 'the' are ignored).
+    """
+    if not texts:
+        return []
+    rows = conn.execute(
+        """WITH q AS (
+               SELECT nullif(replace(plainto_tsquery('english', %(q)s)::text, ' & ', ' | '), '') AS tsq_text
+           )
+           SELECT u.i,
+                  CASE WHEN q.tsq_text IS NULL THEN 0.0
+                       ELSE ts_rank(to_tsvector('english', u.t), q.tsq_text::tsquery) END AS rank
+           FROM unnest(%(texts)s::text[]) WITH ORDINALITY AS u(t, i), q
+           ORDER BY u.i""",
+        {"q": question, "texts": texts},
+    ).fetchall()
+    return [float(r["rank"]) for r in rows]
+
+
 def guide_link_index(conn: Connection, on: date) -> tuple[dict[str, str], dict[str, str]]:
     """Data for rewriting links between guides.
 
