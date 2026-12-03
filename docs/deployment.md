@@ -99,10 +99,11 @@ git clone https://github.com/JereLantz/cloud-computing-g4 /application
 # the containers come from a LAMP template: make sure Apache does not hold port 80
 systemctl disable --now apache2 2>/dev/null || true
 
-# self-signed certificate for the course environment
+# self-signed certificate for the course environment.
+# The name MUST be in subjectAltName: Android (and Chrome) ignore the CN and check only the SAN.
 openssl req -x509 -nodes -newkey rsa:2048 -days 365 \
   -keyout /etc/ssl/private/companybrain.key -out /etc/ssl/certs/companybrain.crt \
-  -subj "/CN=vamk.net"
+  -subj "/CN=vamk.net" -addext "subjectAltName=DNS:vamk.net,IP:10.0.3.110"
 ln -s /application/deploy/nginx/companybrain.conf /etc/nginx/sites-available/companybrain
 ln -s /application/deploy/nginx/companybrain.conf /etc/nginx/sites-enabled/companybrain
 rm -f /etc/nginx/sites-enabled/default
@@ -123,8 +124,14 @@ cd /application && git pull && nginx -t && systemctl reload nginx
 ```
 
 > **Self-signed certificate:** the browser shows a warning once ("Advanced → Proceed").
-> The Android app must trust our certificate: put `companybrain.crt` in `res/raw` and reference it
-> from a network security config (`res/xml/network_security_config.xml`), limited to the domain `vamk.net`.
+> The Android app must trust our certificate: see [android-client.md](android-client.md).
+> The public certificate (not the key!) is kept in the repo as [`deploy/certs/companybrain.crt`](../deploy/certs/companybrain.crt).
+> **If the certificate is regenerated, update that file too**, or the Android app stops connecting.
+>
+> Check which names a certificate covers (from your own computer):
+> `openssl s_client -connect vamk.net:33010 -servername vamk.net </dev/null 2>/dev/null | openssl x509 -noout -subject -ext subjectAltName`
+> It must list `DNS:vamk.net`. On 2026-12-03 the live certificate had only `CN=companybrain.local` and no SAN,
+> so it has to be regenerated with the command above.
 
 ## Firewall (`nftables` in each container)
 
