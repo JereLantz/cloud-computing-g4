@@ -43,7 +43,7 @@ function renderTicketsTable(tickets){
     }
 
     if(tickets.length < 1) {
-        dataContainer.textContent = "No customer data available"
+        dataContainer.textContent = "No tickets available"
         return
     }
 
