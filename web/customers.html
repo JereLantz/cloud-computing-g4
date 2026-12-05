@@ -6,11 +6,24 @@
     <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" 
     integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"
     crossorigin="anonymous"></script>
+    <script type="module" src="/javascript/customers.js" defer></script>
     <title>Customers</title>
 </head>
 <body>
+        <a id="logo_link" href="/">
+            <img src="/assets/ember_island-logo.png" alt="Ember Island company logo">
+        </a>
         <h1>Customer information</h1>
-        <nav hx-get="/components/navigation_bar.html" swap="outerHTML" hx-trigger="load"></nav>
-        <h2>Customers not yet implemented</h2>
+        <nav id="navigation_bar">
+            <a href="/">Front page</a>
+            <a href="/customers.html">Customers</a>
+            <a href="/devices.html">Devices</a>
+            <a href="/tickets.html">Tickets</a>
+            <a href="/support_guides.html">Support guides</a>
+            <a href="/ask.html">Ask</a>
+        </nav>
+        <div id="page_content">
+            <div id="data_container"></div>
+        </div>
 </body>
 </html>
