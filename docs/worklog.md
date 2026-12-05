@@ -4,6 +4,16 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 
 ---
 
+## 2026-12-03 · Dima: certificate check and Android connection guide
+- Status check: no open PRs, CI on `main` green, `https://vamk.net:33010` and `/api/health` ok, no 5xx errors on LXC 2 in 24 h.
+- **Found:** the live HTTPS certificate is issued for `CN=companybrain.local` with **no subjectAltName**. Browsers only warn, but Android checks the host name against the SAN and would refuse the connection (`Hostname vamk.net not verified`) even with the certificate trusted.
+- deployment.md: the `openssl` command now adds `subjectAltName=DNS:vamk.net,IP:10.0.3.110` (tested locally: the SAN appears), plus a command to check a live certificate. Regenerating it on LXC 1 is Jere's step.
+- New [android-client.md](android-client.md) for Immu: internet permission, network security config that trusts our certificate only for `vamk.net`, the API key from `local.properties` → `BuildConfig`, a small `ApiClient` (OkHttp + org.json, background thread, error messages for 401/404/503), laptop lookup, opening the agreement PDF through a FileProvider, guides in a WebView with `/guides/{id}` links, troubleshooting.
+- The Java snippets were not compiled here (no Android SDK on this machine). They use only OkHttp and Android/AndroidX classes the project already has.
+- Next: after the certificate is regenerated, add its public part as `deploy/certs/companybrain.crt`.
+
+---
+
 ## 2026-12-03 · Dima: firewall on LXC 2, board cleanup
 - HTTPS works from outside after Jere pulled the new Nginx config: `https://vamk.net:33010/api/health` → ok.
 - Board: closed #17 (sample data imported), #21 (backend systemd service) and #22 (Nginx with HTTPS). Left #45 to Jere, since it is his issue.
