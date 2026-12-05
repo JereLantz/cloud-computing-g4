@@ -194,7 +194,7 @@ Results are sorted newest first.
 
 ### `GET /api/tickets/{ticket_id}`
 
-Returns the ticket plus `customer` (object) and `device` (object, or **`null`** when the ticket has no laptop).
+Returns the ticket plus `customer_id` and `device_id` (**`null`** when the ticket has no laptop).
 
 `GET /api/tickets/HD-210`
 ```json
@@ -207,9 +207,6 @@ Returns the ticket plus `customer` (object) and `device` (object, or **`null`** 
   "description": "Employee could not use their previous authentication method.",
   "status": "resolved",
   "resolution": "Transferred the case to the account support team, which restored access after identity verification.",
-  "customer": {"customer_id": "CUST-003", "organisation_name": "Harbour Room Events",
-               "support_email": "it@harbourroom.example", "site": "Event Office"},
-  "device": null
 }
 ```
 
