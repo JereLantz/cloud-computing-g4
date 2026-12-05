@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Company Brain</string>
+    <string name="ticketsBtn">Search tickets</string>
+    <string name="btnApiKeySetup">Setup API key</string>
 </resources>
