@@ -12,7 +12,7 @@ const dataContainer = document.getElementById("data_container")
  * @returns {Promise<{customer_id: string, description: string, device_id: string, opened_at: Date, resolution: string, status: string, ticket_id: string, title: string}[]>}
  * @throws {Error}
  */
-async function getCustomers() {
+async function getTickets() {
     const apiKey = getCookie(API_KEY_COOKIE_NAME)
     if(apiKey == "") {
         throw new Error("cookie does not exist")
@@ -104,7 +104,12 @@ function renderTicketsTable(tickets){
         row.appendChild(devIDCell)
 
         const openedAtCell = document.createElement("td")
-        openedAtCell.textContent = tickets[i].opened_at.toDateString()
+        const date = new Date(tickets[i].opened_at)
+        if(!Number.isNaN(date.getTime)) {
+            openedAtCell.textContent = date.toLocaleString("fi-FI", {timeZone: "Europe/Helsinki"})
+        } else {
+            openedAtCell.textContent = "Received invalid date"
+        }
         row.appendChild(openedAtCell)
 
         const resolutionCell = document.createElement("td")
@@ -132,7 +137,7 @@ function renderTicketsTable(tickets){
 async function onPageLoad(){
     let ticketData
     try {
-        ticketData = await getCustomers()
+        ticketData = await getTickets()
     }
     catch(err) {
         console.log(err)
