@@ -29,5 +29,9 @@ public class MainActivity extends AppCompatActivity {
             Intent intent = new Intent(MainActivity.this, SetApiKeyActivity.class);
             startActivity(intent);
         });
+        findViewById(R.id.btnCustomers).setOnClickListener(view -> {
+            Intent intent = new Intent(MainActivity.this, CustomerActivity.class);
+            startActivity(intent);
+        });
     }
 }
