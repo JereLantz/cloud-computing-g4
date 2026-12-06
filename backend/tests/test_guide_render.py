@@ -2,32 +2,41 @@
 
 from app.guide_render import markdown_to_html, rewrite_guide_links
 
-TARGETS = {
-    "guides/current/after-hours-support.md": {"guide_id": "GUIDE-103", "title": "After-hours support"},
-    "guides/current/loan-device-policy-v2.md": {"guide_id": "GUIDE-101", "title": "Loan device policy"},
+PATHS = {
+    "guides/current/after-hours-support.md": "GUIDE-103",
+    "guides/current/loan-device-policy-v2.md": "GUIDE-101",
 }
+TITLES = {"GUIDE-103": "After-hours support", "GUIDE-101": "Loan device policy"}
 
 
 def test_relative_link_is_rewritten():
     md, linked = rewrite_guide_links(
-        "See [the procedure](after-hours-support.md).", "guides/current/x.md", TARGETS
+        "See [the procedure](after-hours-support.md).", "guides/current/x.md", PATHS, TITLES
     )
     assert md == "See [the procedure](/guides/GUIDE-103)."
-    assert linked[0]["guide_id"] == "GUIDE-103"
+    assert linked == [{"guide_id": "GUIDE-103", "title": "After-hours support", "href": "/guides/GUIDE-103"}]
 
 
 def test_parent_directory_link_is_resolved():
     md, _ = rewrite_guide_links(
-        "[current](../current/loan-device-policy-v2.md)", "guides/archive/old.md", TARGETS
+        "[current](../current/loan-device-policy-v2.md)", "guides/archive/old.md", PATHS, TITLES
     )
     assert md == "[current](/guides/GUIDE-101)"
 
 
 def test_unknown_and_external_links_untouched():
     text = "[a](missing.md) [b](https://example.com/x.md)"
-    md, linked = rewrite_guide_links(text, "guides/current/x.md", TARGETS)
+    md, linked = rewrite_guide_links(text, "guides/current/x.md", PATHS, TITLES)
     assert md == text
     assert linked == []
+
+
+def test_editor_style_links_are_listed():
+    # guides written in the editor (no source file) link with /guides/{id} directly
+    md, linked = rewrite_guide_links(
+        "[a](/guides/GUIDE-101) [b](/guides/GUIDE-101) [c](/guides/GUIDE-999)", None, PATHS, TITLES
+    )
+    assert [g["guide_id"] for g in linked] == ["GUIDE-101"]  # duplicates and unknown ids skipped
 
 
 def test_markdown_rendering():

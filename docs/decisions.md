@@ -49,3 +49,49 @@ Format: context → decision → consequences. Add new entries at the bottom; do
 *2026-11-27 · Dima · Accepted*
 
 **Why:** The Android and web clients can render either. HTML rendering on the server means a client does not need a Markdown library, and escaping raw HTML protects the web frontend from script injection. Links in source files point to file names (`after-hours-support.md`), which clients don't know, so the backend rewrites them to `/guides/GUIDE-103`.
+
+## ADR-007 Authentication with per-client API keys
+*2026-11-27 · Dima · Accepted*
+
+**Context:** The API was open to anyone who could reach Nginx. There are no end-user accounts in the spec. The users are internal support technicians.
+**Alternatives:** (a) API key header; (b) HTTP Basic auth in Nginx; (c) user login with JWT tokens.
+**Decision:** (a) `X-API-Key` header, checked in the backend (`app/auth.py`). Valid keys come from `API_KEYS` in the environment, one per client.
+**Why:** Simple for Android (an OkHttp interceptor) and web (a `fetch` header), visible in Swagger (Authorize button), and testable. Separate keys can be revoked one by one. Keys are compared in constant time (`secrets.compare_digest`).
+**Consequences:** It identifies the *client app*, not the person. If we need per-technician accounts (e.g. who edited a guide), move to (c). It only protects the traffic together with HTTPS (Nginx), since the key travels in a header. `/api/health` stays open for monitoring.
+
+## ADR-008 Database errors return 503; every request is logged
+*2026-11-27 · Dima · Accepted*
+
+**Why:** When PostgreSQL (LXC 3) is down or restarting, it is a temporary problem, not a bug. 503 lets clients show "try again" instead of a crash. The connection pool waits at most 5 s for a connection, so the client does not hang for 30 s. The pool reconnects by itself when the database comes back (verified by stopping PostgreSQL during a test run). Each request gets an `X-Request-ID` that appears in the log, so a teammate's error report can be traced in `journalctl`.
+
+## ADR-009 Guide editing: immutable published versions, draft → publish workflow
+*2026-11-27 · Dima · Accepted*
+
+**Context:** The optional web feature is a Markdown wiki editor. The data model already keeps versions (ADR-003), and demo scenario 3 asks whether a draft can take effect without publication.
+**Decision:** Only drafts can be edited or deleted. Publishing a draft archives the previous published version, with `effective_until` = the day before the new `effective_from`. The publish date must be after the current version's start date. Both updates run in one transaction.
+**Why:** The history can never be rewritten, so "what applied on date X" always has a correct answer, and nothing becomes visible to technicians before it is published.
+**Consequences:** Fixing a typo in a published guide means publishing a new version (e.g. 2.1). There is no "who edited" field yet, because API keys identify clients, not people (ADR-007).
+
+## ADR-010 HTTPS served on port 80 of LXC 1
+*2026-12-01 · Dima, Jere · Accepted*
+
+**Context:** The school network forwards only `vamk.net:33010` → LXC 1 port 80. There is no forward for port 443, so a normal HTTPS server on 443 cannot be reached from outside. The architecture requires HTTPS between the clients and Nginx, and the API key travels in a header, so it must not go over plain HTTP on the internet.
+**Alternatives:** (a) plain HTTP on 80; (b) HTTPS on 80 (`listen 80 ssl`); (c) ask the teacher for a 443 forward.
+**Decision:** (b) Nginx speaks TLS on port 80 with a self-signed certificate. A plain `http://` request gets Nginx's error 497, which we turn into a redirect to `https://` on the same host and port.
+**Consequences:** The public URL is `https://vamk.net:33010`. Browsers warn about the self-signed certificate. The Android app must trust it with a network security config. If the teacher later gives a 443 forward, only the `listen` line changes.
+
+## ADR-011 RAG retrieval: exact lookups + sections + PostgreSQL full-text search
+*2026-12-01 · Dima · Accepted*
+
+**Context:** The optional Ask feature must answer questions such as "LT-1042 will not start, does the agreement include a loan laptop, and who handles it on Friday evening?" from the company's own data, and show its sources.
+**Decision:** Retrieval is built first and on its own (`app/rag/`, `POST /api/ask/sources`):
+1. Exact lookups for identifiers in the question (`LT-`, `CUST-`, `HD-`), which give hard facts and the customer.
+2. The agreement **in force on the date** for that customer, split into its sections (`Loan laptop coverage`, `After-hours handling`, …).
+3. Guide sections (split at `##` headings) of the versions **in force on the date**, ranked with PostgreSQL full-text search. The question's words are OR-ed, so a long natural-language question still matches.
+Sections are built on the fly from the stored Markdown and PDF text. Nothing is precomputed.
+**Why:**
+- Exact IDs and dates make the hard part (which agreement or guide applies) deterministic. A language model must not guess it.
+- Section-level passages keep citations precise ("Loan laptop coverage" of AGR-002-2026B).
+- Full-text search reuses PostgreSQL, with no extra service. Vector search is an option for later, as the assignment suggests.
+- Drafts are never in force, so a draft that conflicts with a published guide cannot leak into an answer.
+**Consequences:** Building sections at request time is fine for the sample size (8 guides, 4 agreements). With thousands of documents, sections would be stored in a table with a GIN index. Generation (`POST /api/ask`) will send exactly these passages to the model and must cite them.

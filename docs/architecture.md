@@ -30,14 +30,17 @@ Only Nginx is reachable from outside. The backend accepts connections only from 
 backend/app/
 ├── main.py          FastAPI app, router registration, /api/health
 ├── config.py        settings from environment variables (.env / systemd EnvironmentFile)
+├── auth.py          X-API-Key check for all /api/* endpoints except /api/health
+├── errors.py        503 when the database is down, JSON 500s, request log + X-Request-ID
 ├── db.py            PostgreSQL connection pool (psycopg 3)
 ├── schemas.py       response models = the JSON contract (Pydantic)
 ├── repository.py    ALL SQL queries (data access layer)
 ├── guide_render.py  Markdown -> HTML, rewriting links between guides
+├── rag/             Ask feature: split guides/agreements into sections, retrieve passages (ADR-011)
 └── routers/         one file per resource: customers, devices, tickets, agreements, guides
 ```
 
-Request flow: `router` (HTTP: validates parameters) → `repository` (SQL) → PostgreSQL → `router` combines the rows → `schemas` validate and serialise them to JSON.
+Request flow: logging middleware → API key check → `router` (HTTP: validates parameters) → `repository` (SQL) → PostgreSQL → `router` combines the rows → `schemas` validate and serialise them to JSON.
 
 ## How the core scenario flows through the system
 

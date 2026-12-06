@@ -1,5 +1,7 @@
 # Company Brain: Ember Island IT Services
 
+[![Backend tests](https://github.com/JereLantz/cloud-computing-g4/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/JereLantz/cloud-computing-g4/actions/workflows/backend-tests.yml)
+
 Group 4 project for **TT00BI78-3004 Cloud Computing** (VAMK).
 
 Company Brain is an internal application for support technicians. A technician can look up a laptop, see its customer and support agreement, review past tickets, and search for the current support guide.
@@ -30,7 +32,8 @@ Android app / browser ──HTTPS──▶ LXC 1 Nginx ──HTTP──▶ LXC 2
 | [docs/deployment.md](docs/deployment.md) | Installing the three Proxmox LXC containers |
 | [docs/development.md](docs/development.md) | Running the backend and tests locally, Git workflow |
 | [docs/decisions.md](docs/decisions.md) | Design decisions and their reasons |
-| [docs/backlog.md](docs/backlog.md) | Initial backlog (master copy: GitHub Projects) |
+| [GitHub Projects board](https://github.com/users/distrix11/projects/1) | **Live backlog and task status** |
+| [docs/backlog.md](docs/backlog.md) | Initial backlog snapshot the issues were created from |
 | [docs/worklog.md](docs/worklog.md) | Log of work done and how it was verified |
 
 ## Quick start (backend)

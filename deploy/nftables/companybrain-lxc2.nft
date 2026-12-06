@@ -1,0 +1,21 @@
+#!/usr/sbin/nft -f
+# Firewall for LXC 2 (backend, 10.0.3.111): the API port 8000 accepts connections
+# only from Nginx on LXC 1 (10.0.3.110) and from LXC 2 itself (health checks).
+# Everything else (SSH, outgoing connections to the database on LXC 3) is unchanged:
+# this table only looks at TCP port 8000.
+#
+# Installed as /etc/nftables.d/companybrain.nft and loaded by /etc/nftables.conf
+# (include "/etc/nftables.d/*.nft"), so it survives a reboot. See docs/deployment.md.
+
+# make re-loading this file idempotent (no duplicate rules)
+destroy table inet companybrain
+
+table inet companybrain {
+    chain input {
+        type filter hook input priority filter; policy accept;
+
+        tcp dport 8000 iif "lo" accept                       # LXC 2 itself (curl localhost)
+        tcp dport 8000 ip saddr 10.0.3.110 accept            # Nginx on LXC 1
+        tcp dport 8000 counter drop comment "API port: only LXC 1"
+    }
+}
