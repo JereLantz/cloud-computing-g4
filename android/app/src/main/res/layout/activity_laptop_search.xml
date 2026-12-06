@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+xmlns:tools="http://schemas.android.com/tools"
+tools:context=".LaptopSearchActivity"
+android:id="@+id/main"
+android:layout_width="match_parent"
+android:layout_height="match_parent"
+android:orientation="vertical"
+android:background="#F1F5F9">
+
+<TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#17293D"
+    android:padding="24dp"
+    android:text="@string/laptopSearchTitle"
+    android:textColor="#FFFFFF"
+    android:textSize="26sp"
+    android:textStyle="bold" />
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <EditText
+        android:id="@+id/laptopIdFilterInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:hint="@string/laptopFilterHint"
+        android:inputType="text"
+        android:singleLine="true"
+        android:textColor="#17293D"
+        android:textColorHint="#64748B" />
+
+    <Button
+        android:id="@+id/btnApplyFilter"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="12dp"
+        android:backgroundTint="#B44926"
+        android:text="@string/laptopFilterApply"
+        android:textColor="#FFFFFF" />
+
+    <TextView
+        android:id="@+id/txtSearchStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:textColor="#475569"
+        android:textSize="16sp" />
+
+    <ListView
+        android:id="@+id/listCustomers"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="12dp" />
+
+    <Button
+        android:id="@+id/btnBack"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:backgroundTint="#17293D"
+        android:text="@string/set_api_key_back_btn"
+        android:textColor="#FFFFFF" />
+
+</LinearLayout>
+
+</LinearLayout>

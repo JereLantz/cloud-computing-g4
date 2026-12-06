@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+
     <!-- Android apps require explicit permission in the manifest to access the internet. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -28,6 +29,14 @@
         </activity>
         <activity
             android:name=".SetApiKeyActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".LaptopSearchActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".DetailedDeviceActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
     </application>

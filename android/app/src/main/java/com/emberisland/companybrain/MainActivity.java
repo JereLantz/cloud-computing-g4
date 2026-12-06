@@ -33,5 +33,9 @@ public class MainActivity extends AppCompatActivity {
             Intent intent = new Intent(MainActivity.this, CustomerActivity.class);
             startActivity(intent);
         });
+        findViewById(R.id.btnLaptops).setOnClickListener(view -> {
+            Intent intent = new Intent(MainActivity.this, LaptopSearchActivity.class);
+            startActivity(intent);
+        });
     }
 }

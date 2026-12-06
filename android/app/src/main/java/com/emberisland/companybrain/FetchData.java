@@ -70,6 +70,27 @@ public class FetchData {
         return devices;
     }
 
+    public static ArrayList<Device> fetchDevicesWithQuery(String query) throws Exception {
+        String jsonResponse = makeGetRequest(DEVICES_ENDPOINT + "&q=" + query);
+        JSONArray jsonArray = new JSONArray(jsonResponse);
+        ArrayList<Device> devices = new ArrayList<>();
+
+        for (int i = 0; i < jsonArray.length(); i++) {
+            JSONObject obj = jsonArray.getJSONObject(i);
+            String deviceId = obj.optString("device_id","");
+            String customerId = obj.optString("customer_id", "");
+            String manufacturer = obj.optString("manufacturer","");
+            String model = obj.optString("model", "");
+            String serialNumber = obj.optString("serial_number", "");
+            String operatingSystem = obj.optString("operating_system", "");
+            String site = obj.optString("site", "");
+            String status = obj.optString("status", "");
+
+            devices.add(new Device(deviceId, customerId, manufacturer, model, serialNumber, operatingSystem, site, status));
+        }
+        return devices;
+    }
+
     public static ArrayList<Ticket> fetchTickets() throws Exception {
         String jsonResponse = makeGetRequest(TICKETS_ENDPOINT);
         JSONArray jsonArray = new JSONArray(jsonResponse);
@@ -89,6 +110,71 @@ public class FetchData {
             tickets.add(new Ticket(ticketId, customerId, deviceId, openedAt, title, description, status, resolution));
         }
         return tickets;
+    }
+
+    public static DetailedDevice fetchDetailedDevice(String deviceId) throws Exception {
+        String jsonResponse = makeGetRequest(DEVICES_ENDPOINT + "/" + deviceId);
+        JSONObject obj = new JSONObject(jsonResponse);
+
+        String devId = obj.optString("device_id", obj.optString("id", ""));
+        String customerId = obj.optString("customer_id", "");
+        String manufacturer = obj.optString("manufacturer", "");
+        String model = obj.optString("model", "");
+        String serialNumber = obj.optString("serial_number", "");
+        String operatingSystem = obj.optString("operating_system", "");
+        String site = obj.optString("site", "");
+        String status = obj.optString("status", "");
+
+        Customer customer = null;
+        JSONObject customerObj = obj.optJSONObject("customer");
+        if (customerObj != null) {
+            String custId = customerObj.optString("customer_id", "");
+            String orgName = customerObj.optString("organisation_name", customerObj.optString("organisationName", ""));
+            String email = customerObj.optString("support_email", "");
+            String custSite = customerObj.optString("site", "");
+            customer = new Customer(custId, orgName, email, custSite);
+        }
+
+        ArrayList<AgreementMetadata> agreements = new ArrayList<>();
+        JSONArray agreementsArray = obj.optJSONArray("current_agreements");
+        if (agreementsArray == null) {
+            agreementsArray = obj.optJSONArray("agreements");
+        }
+        if (agreementsArray != null) {
+            for (int i = 0; i < agreementsArray.length(); i++) {
+                JSONObject agrObj = agreementsArray.getJSONObject(i);
+                String agreementId = agrObj.optString("agreement_id", "");
+                String agrCustomerId = agrObj.optString("customer_id", "");
+                String title = agrObj.optString("title", "");
+                String supportPlan = agrObj.optString("support_plan", "");
+                String validFrom = agrObj.optString("valid_from", "");
+                String validUntil = agrObj.optString("valid_until", "");
+                String agrState = agrObj.optString("state", "");
+                String pdfUrl = agrObj.optString("pdf_url", "");
+
+                agreements.add(new AgreementMetadata(agreementId, agrCustomerId, title, supportPlan, validFrom, validUntil, agrState, pdfUrl));
+            }
+        }
+
+        ArrayList<Ticket> tickets = new ArrayList<>();
+        JSONArray ticketsArray = obj.optJSONArray("tickets");
+        if (ticketsArray != null) {
+            for (int i = 0; i < ticketsArray.length(); i++) {
+                JSONObject ticketObj = ticketsArray.getJSONObject(i);
+                String ticketId = ticketObj.optString("ticket_id", ticketObj.optString("id", ""));
+                String ticketCustId = ticketObj.optString("customer_id", ticketObj.optString("customerID", ""));
+                String ticketDevId = ticketObj.optString("device_id", ticketObj.optString("deviceID", ""));
+                String openedAt = ticketObj.optString("opened_at", ticketObj.optString("openedAt", ""));
+                String title = ticketObj.optString("title", "");
+                String description = ticketObj.optString("description", "");
+                String ticketStatus = ticketObj.optString("status", "");
+                String resolution = ticketObj.optString("resolution", "");
+
+                tickets.add(new Ticket(ticketId, ticketCustId, ticketDevId, openedAt, title, description, ticketStatus, resolution));
+            }
+        }
+
+        return new DetailedDevice(devId, customerId, manufacturer, model, serialNumber, operatingSystem, site, status, customer, tickets, agreements);
     }
 
     private static String makeGetRequest(String endpoint) throws Exception {
