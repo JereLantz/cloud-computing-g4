@@ -15,7 +15,6 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import java.util.ArrayList;
-import java.util.Locale;
 
 public class LaptopSearchActivity extends AppCompatActivity {
 
@@ -63,7 +62,7 @@ public class LaptopSearchActivity extends AppCompatActivity {
             return;
         }
 
-        String query = laptopIdFilterInput.getText().toString().trim().toLowerCase(Locale.ROOT);
+        String query = laptopIdFilterInput.getText().toString().trim();
 
         txtSearchStatus.setText("Fetching devices...");
         btnApplyFilter.setEnabled(false);
@@ -72,25 +71,23 @@ public class LaptopSearchActivity extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                ArrayList<Device> devices = FetchData.fetchDevices();
-                ArrayList<Device> filtered = new ArrayList<>();
+                ArrayList<Device> devices;
+                if(laptopIdFilterInput.getText().toString().trim().isEmpty()){
+                    devices = FetchData.fetchDevices();
+                } else {
+                    devices = FetchData.fetchDevicesWithQuery(query);
+                }
+                //ArrayList<Device> devices = FetchData.fetchDevicesWithQuery(query);
                 ArrayList<String> results = new ArrayList<>();
 
                 for (Device device : devices) {
-                    String deviceId = device.getId() != null ? device.getId().toLowerCase(Locale.ROOT) : "";
-                    String manufacturer = device.getManufacturer() != null ? device.getManufacturer().toLowerCase(Locale.ROOT) : "";
-                    String model = device.getModel() != null ? device.getModel().toLowerCase(Locale.ROOT) : "";
-
-                    if (query.isEmpty() || deviceId.contains(query) || manufacturer.contains(query) || model.contains(query)) {
-                        filtered.add(device);
-                        results.add(
-                                "ID: " + device.getId()
-                                        + "\nManufacturer: " + device.getManufacturer()
-                                        + "\nModel: " + device.getModel()
-                                        + "\nStatus: " + device.getStatus()
-                                        + "\nSite: " + device.getSite()
-                        );
-                    }
+                    results.add(
+                            "ID: " + device.getId()
+                                    + "\nManufacturer: " + device.getManufacturer()
+                                    + "\nModel: " + device.getModel()
+                                    + "\nStatus: " + device.getStatus()
+                                    + "\nSite: " + device.getSite()
+                    );
                 }
 
                 runOnUiThread(() -> {
@@ -98,7 +95,7 @@ public class LaptopSearchActivity extends AppCompatActivity {
                         return;
                     }
 
-                    displayedDevices = filtered;
+                    displayedDevices = devices;
 
                     ArrayAdapter<String> adapter = new ArrayAdapter<>(
                             this,

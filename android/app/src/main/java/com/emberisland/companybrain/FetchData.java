@@ -71,7 +71,7 @@ public class FetchData {
     }
 
     public static ArrayList<Device> fetchDevicesWithQuery(String query) throws Exception {
-        String jsonResponse = makeGetRequest(DEVICES_ENDPOINT + "&q=" + query);
+        String jsonResponse = makeGetRequest(DEVICES_ENDPOINT + "?q=" + query);
         JSONArray jsonArray = new JSONArray(jsonResponse);
         ArrayList<Device> devices = new ArrayList<>();
 
