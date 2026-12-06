@@ -28,6 +28,10 @@ public class FetchData {
         API_KEY = apiKey;
     }
 
+    public static String getApiKey() {
+        return API_KEY;
+    }
+
     public static ArrayList<Customer> fetchCustomers() throws Exception {
         String jsonResponse = makeGetRequest(CUSTOMERS_ENDPOINT);
         JSONArray jsonArray = new JSONArray(jsonResponse);
