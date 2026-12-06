@@ -10,6 +10,17 @@ public class Device {
     private String site;
     private String status;
 
+    public Device(String id, String customerID, String manufacturer, String model, String serialNumber, String operatingSystem, String site, String status){
+        this.id = id;
+        this.customerID = customerID;
+        this.manufacturer = manufacturer;
+        this.model = model;
+        this.serialNumber = serialNumber;
+        this.operatingSystem = operatingSystem;
+        this.site = site;
+        this.status = status;
+    }
+
     public String getId() {
         return id;
     }

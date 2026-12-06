@@ -1,5 +1,7 @@
 package com.emberisland.companybrain;
 
+import kotlin.text.UStringsKt;
+
 public class Ticket {
     private String id;
     private String customerID;
@@ -11,6 +13,16 @@ public class Ticket {
     private String status;
     private String resolution;
 
+    public Ticket(String id, String customerID, String deviceID, String openedAt, String title, String description, String status, String resolution){
+        this.id = id;
+        this.customerID = customerID;
+        this.deviceID = deviceID;
+        this.openedAt = openedAt;
+        this.title = title;
+        this.description = description;
+        this.status = status;
+        this.resolution = resolution;
+    }
     public String getStatus() {
         return status;
     }
