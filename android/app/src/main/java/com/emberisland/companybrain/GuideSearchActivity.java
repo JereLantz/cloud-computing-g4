@@ -44,6 +44,15 @@ public class GuideSearchActivity extends AppCompatActivity {
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
 
+        listGuides.setOnItemClickListener((parent, view, position, id) -> {
+            if (displayedGuides != null && position >= 0 && position < displayedGuides.size()) {
+                Guide selectedGuide = displayedGuides.get(position);
+                android.content.Intent intent = new android.content.Intent(GuideSearchActivity.this, DetailedGuideActivity.class);
+                intent.putExtra("guide_id", selectedGuide.getGuideId());
+                startActivity(intent);
+            }
+        });
+
         searchGuides();
     }
 
