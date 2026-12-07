@@ -23,6 +23,7 @@ public class FetchData {
     private final static String CUSTOMERS_ENDPOINT = "/api/customers";
     private final static String DEVICES_ENDPOINT = "/api/devices";
     private final static String TICKETS_ENDPOINT = "/api/tickets";
+    private final static String GUIDES_ENDPOINT = "/api/guides";
 
     public static void setApiKey(String apiKey){
         API_KEY = apiKey;
@@ -175,6 +176,59 @@ public class FetchData {
         }
 
         return new DetailedDevice(devId, customerId, manufacturer, model, serialNumber, operatingSystem, site, status, customer, tickets, agreements);
+    }
+
+    public static ArrayList<Guide> fetchGuides() throws Exception {
+        String jsonResponse = makeGetRequest(GUIDES_ENDPOINT);
+        JSONArray jsonArray = new JSONArray(jsonResponse);
+        ArrayList<Guide> guides = new ArrayList<>();
+
+        for (int i = 0; i < jsonArray.length(); i++) {
+            JSONObject obj = jsonArray.getJSONObject(i);
+            String guideId = obj.optString("guide_id", obj.optString("id", ""));
+            String version = obj.optString("version", "");
+            String title = obj.optString("title", "");
+            String status = obj.optString("status", "");
+            String effectiveFrom = obj.optString("effective_from", "");
+            String effectiveUntil = obj.isNull("effective_until") ? null : obj.optString("effective_until", "");
+            String snippet = obj.optString("snippet", "");
+            double rank = obj.optDouble("rank", 0.0);
+
+            guides.add(new Guide(guideId, version, title, status, effectiveFrom, effectiveUntil, snippet, rank));
+        }
+        return guides;
+    }
+
+    public static DetailedGuide fetchDetailedGuide(String guideID) throws Exception {
+        String jsonResponse = makeGetRequest(GUIDES_ENDPOINT + "/" + guideID);
+        JSONObject obj = new JSONObject(jsonResponse);
+
+        String guideId = obj.optString("guide_id", obj.optString("id", ""));
+        String version = obj.optString("version", "");
+        String title = obj.optString("title", "");
+        String status = obj.optString("status", "");
+        String effectiveFrom = obj.optString("effective_from", "");
+        String effectiveUntil = obj.isNull("effective_until") ? null : obj.optString("effective_until", "");
+        String snippet = obj.isNull("snippet") ? null : obj.optString("snippet", "");
+        double rank = obj.optDouble("rank", 0.0);
+
+        String updatedOn = obj.isNull("updated_on") ? null : obj.optString("updated_on", "");
+        String contentMarkdown = obj.optString("content_markdown", "");
+        String contentHtml = obj.optString("content_html", "");
+
+        ArrayList<SimpleGuide> linkedGuides = new ArrayList<>();
+        JSONArray linkedArray = obj.optJSONArray("linked_guides");
+        if (linkedArray != null) {
+            for (int i = 0; i < linkedArray.length(); i++) {
+                JSONObject item = linkedArray.getJSONObject(i);
+                String linkedGuideId = item.optString("guide_id", item.optString("id", ""));
+                String linkedTitle = item.optString("title", "");
+                String linkedHref = item.optString("href", "");
+                linkedGuides.add(new SimpleGuide(linkedGuideId, linkedTitle, linkedHref));
+            }
+        }
+
+        return new DetailedGuide(guideId, version, title, status, effectiveFrom, effectiveUntil, snippet, rank, updatedOn, contentMarkdown, contentHtml, linkedGuides);
     }
 
     private static String makeGetRequest(String endpoint) throws Exception {
