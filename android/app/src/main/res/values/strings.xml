@@ -10,4 +10,6 @@
     <string name="laptopSearchTitle">Laptop search</string>
     <string name="laptopFilterHint">Filter using laptop ID</string>
     <string name="laptopFilterApply">Apply filter</string>
+    <string name="guideFilterHint">Enter keyword</string>
+    <string name="guideSearchTitle">Guide search</string>
 </resources>

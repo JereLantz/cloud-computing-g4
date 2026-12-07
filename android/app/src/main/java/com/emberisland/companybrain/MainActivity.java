@@ -38,8 +38,8 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
         findViewById(R.id.btnGuides).setOnClickListener(view -> {
-            //Intent intent = new Intent(MainActivity.this, LaptopSearchActivity.class);
-            //startActivity(intent);
+            Intent intent = new Intent(MainActivity.this, GuideSearchActivity.class);
+            startActivity(intent);
         });
     }
 }
