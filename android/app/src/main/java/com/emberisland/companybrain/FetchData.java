@@ -177,9 +177,18 @@ public class FetchData {
 
         return new DetailedDevice(devId, customerId, manufacturer, model, serialNumber, operatingSystem, site, status, customer, tickets, agreements);
     }
-
+    public static ArrayList<Guide> fetchGuides(String query) throws Exception {
+        if(query.trim().isEmpty()){
+            return fetchGuides();
+        }
+        return fetchGuidesData(GUIDES_ENDPOINT + "?q=" + query);
+    }
     public static ArrayList<Guide> fetchGuides() throws Exception {
-        String jsonResponse = makeGetRequest(GUIDES_ENDPOINT);
+        return fetchGuidesData(GUIDES_ENDPOINT);
+    }
+
+    private static ArrayList<Guide> fetchGuidesData(String endpoint) throws Exception {
+        String jsonResponse = makeGetRequest(endpoint);
         JSONArray jsonArray = new JSONArray(jsonResponse);
         ArrayList<Guide> guides = new ArrayList<>();
 
