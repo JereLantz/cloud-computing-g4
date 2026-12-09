@@ -189,6 +189,25 @@ class RetrievalResult(BaseModel):
     passages: list[Passage]
 
 
+class AnswerSentence(BaseModel):
+    text: str = Field(examples=["One loan laptop is included for an eligible failed company laptop."])
+    refs: list[int] = Field(description="Numbers of the sources this sentence comes from.", examples=[[2]])
+
+
+class AskAnswer(BaseModel):
+    question: str
+    on: date
+    mode: Literal["extractive"] = Field(
+        description="extractive = the answer is built from database facts and sentences copied from "
+                    "the sources, without a language model (nothing is generated)."
+    )
+    answer: str = Field(description="The whole answer as text, one sentence per line, citations like [1].")
+    sentences: list[AnswerSentence] = Field(description="The same answer, sentence by sentence, for custom rendering.")
+    sources: list[Passage] = Field(description="Only the cited sources, numbered 1..n in order of first use.")
+    insufficient_evidence: bool = Field(description="true when the data contains nothing to answer the question.")
+    not_found: list[str] = Field(description="IDs in the question that do not exist in the data.")
+
+
 class Health(BaseModel):
     status: Literal["ok"]
     database: Literal["ok"]
