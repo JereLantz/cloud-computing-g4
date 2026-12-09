@@ -285,6 +285,23 @@ def rank_texts(conn: Connection, question: str, texts: list[str]) -> list[float]
     return [float(r["rank"]) for r in rows]
 
 
+def lexemes(conn: Connection, texts: list[str]) -> list[set[str]]:
+    """The normalised words (PostgreSQL 'lexemes': stemmed, stop words removed) of each text.
+
+    'Does the agreement include a loan laptop?' -> {'agreement', 'includ', 'loan', 'laptop'}
+    Used to count how many words of a question a sentence contains.
+    """
+    if not texts:
+        return []
+    rows = conn.execute(
+        """SELECT u.i, array(SELECT lexeme FROM unnest(to_tsvector('english', u.t))) AS words
+           FROM unnest(%(texts)s::text[]) WITH ORDINALITY AS u(t, i)
+           ORDER BY u.i""",
+        {"texts": texts},
+    ).fetchall()
+    return [set(r["words"]) for r in rows]
+
+
 def guide_link_index(conn: Connection, on: date) -> tuple[dict[str, str], dict[str, str]]:
     """Data for rewriting links between guides.
 

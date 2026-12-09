@@ -95,3 +95,13 @@ Sections are built on the fly from the stored Markdown and PDF text. Nothing is 
 - Full-text search reuses PostgreSQL, with no extra service. Vector search is an option for later, as the assignment suggests.
 - Drafts are never in force, so a draft that conflicts with a published guide cannot leak into an answer.
 **Consequences:** Building sections at request time is fine for the sample size (8 guides, 4 agreements). With thousands of documents, sections would be stored in a table with a GIN index. Generation (`POST /api/ask`) will send exactly these passages to the model and must cite them.
+
+## ADR-012 Ask answers are extractive (no language model)
+*2026-12-09 · Dima · Accepted*
+
+**Context:** The optional Ask feature should answer questions from the company's documents and show the sources. The teacher said we may use Ollama, but our containers have 512 MB RAM, 1 CPU and about 2 GB free disk. Even small useful language models need 2–4 GB RAM, and on one CPU an answer would take tens of seconds.
+**Alternatives:** (a) a tiny model (~0.5B parameters) on an existing container: it fits only with swap, is slow and unreliable with citations, and takes memory from the database or backend; (b) more resources from the teacher, or a 4th container; (c) Ollama on a team member's laptop through a tunnel: not available when the laptop is off; (d) a commercial API: needs a paid key; (e) **an extractive answer** built from the retrieval results.
+**Decision:** (e). `POST /api/ask` builds the answer from database facts (owner, agreement in force, newest ticket) plus sentences copied word for word from the matching agreement sections and published guides, ranked by how many words they share with the question. Every sentence cites its sources.
+**Why:** It works now on our hardware and answers instantly. It never invents anything: each sentence is either a database fact or a quoted sentence, and a test checks this. The hard part, finding the *right* sources (agreement in force on the date, published guide version, never drafts), is the same deterministic retrieval a language model would need anyway (ADR-011).
+**Consequences:** The answer reads like a list of quotes, not like written text, and it cannot combine or summarise information from several sources. Strictly speaking, this is retrieval plus extraction, not *generation*. If a model becomes available (b, c or d), it can replace the answer-building step and receive the same passages. The API (`mode` field) already allows a second mode.
+
