@@ -50,14 +50,8 @@ public class CustomerActivity extends AppCompatActivity {
     }
 
     private void searchCustomers() {
-
         String query = editCustomerSearch.getText()
                 .toString().trim().toLowerCase(Locale.ROOT);
-
-        if (query.isEmpty()) {
-            txtSearchStatus.setText("Enter a customer name or ID.");
-            return;
-        }
 
         if (FetchData.getApiKey() == null ||
                 FetchData.getApiKey().trim().isEmpty()) {
