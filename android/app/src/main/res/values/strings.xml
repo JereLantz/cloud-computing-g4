@@ -12,4 +12,6 @@
     <string name="laptopFilterApply">Apply filter</string>
     <string name="guideFilterHint">Enter keyword</string>
     <string name="guideSearchTitle">Guide search</string>
+    <string name="ticketSearchTitle">Ticket search</string>
+    <string name="ticketFilterHint">Filter tickets</string>
 </resources>

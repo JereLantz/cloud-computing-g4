@@ -41,5 +41,9 @@ public class MainActivity extends AppCompatActivity {
             Intent intent = new Intent(MainActivity.this, GuideSearchActivity.class);
             startActivity(intent);
         });
+        findViewById(R.id.btnTickets).setOnClickListener(view -> {
+            Intent intent = new Intent(MainActivity.this, TicketSearchActivity.class);
+            startActivity(intent);
+        });
     }
 }
