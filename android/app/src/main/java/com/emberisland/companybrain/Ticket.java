@@ -21,7 +21,11 @@ public class Ticket {
         this.title = title;
         this.description = description;
         this.status = status;
-        this.resolution = resolution;
+        if(resolution.equals("null")){
+            this.resolution = "";
+        } else {
+            this.resolution = resolution;
+        }
     }
     public String getStatus() {
         return status;
