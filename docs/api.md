@@ -1,6 +1,6 @@
 # Company Brain API
 
-Version 0.2.0 · Backend owner: Dima
+Version 0.3.0 · Backend owner: Dima
 
 This document is the **contract** between the backend and the clients (Android app, web frontend).
 If you need a new field or endpoint, open a GitHub issue first, so the backend and this file are changed together.
@@ -42,7 +42,7 @@ If you need a new field or endpoint, open a GitHub issue first, so the backend a
 | DELETE | `/api/guides/{guide_id}/versions/{version}` | Delete a draft | Wiki editor |
 | POST | `/api/guides/{guide_id}/versions/{version}/publish` | Publish a draft, archive the old version | Wiki editor |
 | POST | `/api/ask/sources` | RAG retrieval: passages (with citations) that answer a question | Optional feature |
-| POST | `/api/ask` | *Planned:* RAG answer from a language model | Optional feature |
+| POST | `/api/ask` | **Ask a question**: answer with citations (extractive, no language model) | Optional feature (Ask) |
 
 ---
 
@@ -195,7 +195,7 @@ Results are sorted newest first.
 
 ### `GET /api/tickets/{ticket_id}`
 
-Returns the ticket plus `customer_id` and `device_id` (**`null`** when the ticket has no laptop).
+Returns the ticket plus `customer` (object) and `device` (object, or **`null`** when the ticket has no laptop).
 
 `GET /api/tickets/HD-210`
 ```json
@@ -208,6 +208,9 @@ Returns the ticket plus `customer_id` and `device_id` (**`null`** when the ticke
   "description": "Employee could not use their previous authentication method.",
   "status": "resolved",
   "resolution": "Transferred the case to the account support team, which restored access after identity verification.",
+  "customer": {"customer_id": "CUST-003", "organisation_name": "Harbour Room Events",
+               "support_email": "it@harbourroom.example", "site": "Event Office"},
+  "device": null
 }
 ```
 
@@ -329,7 +332,8 @@ Example: publishing the sample draft `GUIDE-101` v3.0 (pickup moves to Office C)
 
 ## Ask (RAG, optional feature)
 
-The Ask feature has two steps: **retrieval** (find the passages that can answer the question) and **generation** (a language model writes the answer from those passages). Retrieval is implemented. Generation waits for the choice of language model.
+The Ask feature has two steps: **retrieval** (find the passages that can answer the question) and **answer building**.
+Our containers (512 MB RAM, 1 CPU) cannot run a language model, so the answer is **extractive**: it is built from database facts and sentences copied word for word from the sources, nothing is generated (ADR-012). A language model could be added later on top of the same retrieval.
 
 ### `POST /api/ask/sources`: retrieval only
 
@@ -368,22 +372,41 @@ Response (shortened):
 - `score`: 1.0 for exact identifier lookups, otherwise the full-text relevance.
 - `not_found`: identifiers in the question that do not exist (e.g. `LT-9999`). If `passages` is empty, the data cannot answer the question.
 
-### Planned: `POST /api/ask`: answer with citations
+### `POST /api/ask`: answer with citations
 
-Draft contract, not implemented yet. It uses the passages of `/api/ask/sources`:
-
-Request
+Request: the same as `/api/ask/sources`.
 ```json
-{"question": "Does LT-1042 qualify for a loan laptop on Friday evening?", "on": "2026-11-20"}
+{"question": "Laptop LT-1042 will not start. Does the customer's agreement include a loan laptop, and who handles the request on Friday evening?", "on": "2026-11-20"}
 ```
-Response
+
+How the answer is built:
+1. **Facts** from the database, for every ID in the question: who owns the laptop, its status, the agreement **in force on `on`**, the newest ticket.
+2. **Agreement sentences**: from each matching section of the agreement in force, the 2 sentences that share the most words with the question.
+3. **Guide sentences**: at most 3 sentences from the published guides in force, and only if they share at least 2 words with the question (after stemming, without stop words).
+4. Every sentence cites its sources. `sources` holds only the cited sources, numbered 1..n in order of use, as in the UI mockup.
+
+Response (`answer` shown in full, `sources` shortened):
 ```json
 {
-  "answer": "The Premium agreement includes a loan laptop. [1] Route the request to the duty technician. [2] …",
-  "sources": [
-    {"ref": 1, "type": "agreement", "id": "AGR-002-2026B", "title": "Premium IT support agreement", "url": "/api/agreements/AGR-002-2026B/pdf"},
-    {"ref": 2, "type": "guide", "id": "GUIDE-103", "title": "After-hours support", "url": "/guides/GUIDE-103"}
+  "question": "Laptop LT-1042 will not start. …",
+  "on": "2026-11-20",
+  "mode": "extractive",
+  "answer": "LT-1042 (Dell Latitude 5450, status in_repair) belongs to West Quay Accounting (CUST-002). Agreement in force on 2026-11-20: Premium IT support (AGR-002-2026B, valid until 2027-09-30). [1][2][3]\nLatest ticket for LT-1042: HD-230 (open, 2026-11-20): Laptop fails on Friday evening. [4]\nMonday to Friday, 08:00-16:00. [5]\nThe Service Desk handles requests during those hours. [5]\nOne loan laptop is included for an eligible failed company laptop. [6]\nThe technician must confirm inventory and arrange pickup before giving the customer a pickup time. [6]\nThe duty technician handles urgent laptop failures reported outside staffed hours. [7]\nThe current customer agreement determines which requests qualify for duty technician handling. [8]\nCheck the customer agreement and follow the loan device policy if a loan may be needed. [9]\nCheck the current support agreement before offering a loan laptop. [10]",
+  "sentences": [
+    {"text": "One loan laptop is included for an eligible failed company laptop.", "refs": [6]},
+    {"text": "The duty technician handles urgent laptop failures reported outside staffed hours.", "refs": [7]}
   ],
-  "insufficient_evidence": false
+  "sources": [
+    {"ref": 6, "source_type": "agreement", "source_id": "AGR-002-2026B", "title": "Premium IT support agreement (AGR-002-2026B)",
+     "section": "Loan laptop coverage", "text": "One loan laptop is included …", "url": "/api/agreements/AGR-002-2026B/pdf", "score": 0.023},
+    {"ref": 8, "source_type": "guide", "source_id": "GUIDE-103", "title": "After-hours support (v1.0)",
+     "section": "Check the agreement", "text": "…", "url": "/guides/GUIDE-103", "score": 0.021}
+  ],
+  "insufficient_evidence": false,
+  "not_found": []
 }
 ```
+- **Show it** like the mockup: `answer` (or `sentences`) as the answer, then `sources` as the list `[n] title, section`, each opening its `url`.
+- Nothing is found → `"insufficient_evidence": true`, `"sources": []`, `"answer": "The available data does not answer this question."`
+- An unknown ID (e.g. `LT-9999`) → listed in `not_found`, and the answer says `No record with the ID LT-9999 was found.`
+- Sentences from agreements and guides are always copied word for word (a test checks this), so the answer cannot claim anything that is not in the data.

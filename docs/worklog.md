@@ -4,6 +4,21 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 
 ---
 
+## 2026-12-09 · Dima: Ask answers without a language model (POST /api/ask)
+- The teacher said the team should decide the RAG approach itself and that Ollama is allowed. The containers have 512 MB RAM, 512 MB swap, 1 CPU and about 2 GB free disk (checked on LXC 2 and LXC 3), which is not enough for a useful model. Decision: an **extractive** answer (ADR-012).
+- `app/rag/answer.py`: facts from the database (owner, status, agreement in force, newest ticket) plus sentences copied word for word from the matching agreement sections (2 per section) and published guides (at most 3, at least 2 words in common with the question). Every sentence cites its sources, and only the cited sources are returned, renumbered 1..n.
+- `repository.lexemes()`: PostgreSQL's own stemming (`to_tsvector`) decides which words a sentence and the question share.
+- First version ranked sentences with `ts_rank`: in the LT-1042 answer the key sentence about the duty technician was missing, and `Status of LT-9999?` matched random guide sentences. Switching to "agreement sections first + count of shared words + minimum overlap of 2 for guides" fixed both.
+- API version 0.3.0, `docs/openapi.json` regenerated (it was missing `/api/ask/sources`), api.md (Ask section), ADR-012.
+
+**Verified** (`pytest`: 65 passed, 8 new)
+- LT-1042 on 2026-11-20 → owner West Quay Accounting, Premium agreement AGR-002-2026B (not the expired one), HD-230, *One loan laptop is included…*, *The duty technician handles urgent laptop failures reported outside staffed hours.* Never the draft (Office C).
+- Pickup question on 2026-11-12 → Office A only. CUST-001 → *Standard support includes no loan entitlement.* HD-210 → the ticket and Harbour Room Events.
+- The weather question and `LT-9999` → `insufficient_evidence: true`.
+- A test checks that every quoted sentence appears word for word in its source, and that the citation numbers and sources match.
+
+---
+
 ## 2026-12-03 · Dima: firewall on LXC 2, board cleanup
 - HTTPS works from outside after Jere pulled the new Nginx config: `https://vamk.net:33010/api/health` → ok.
 - Board: closed #17 (sample data imported), #21 (backend systemd service) and #22 (Nginx with HTTPS). Left #45 to Jere, since it is his issue.
