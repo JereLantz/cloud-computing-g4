@@ -19,8 +19,8 @@ Android app / browser ──HTTPS──▶ LXC 1 Nginx ──HTTP──▶ LXC 2
 | [`deploy/`](deploy) | Nginx (LXC 1) and systemd (LXC 2) configuration |
 | [`sample-data/`](sample-data) | Course sample data (customers, laptops, tickets, agreements, guides) |
 | [`docs/`](docs) | Documentation (see below) |
-| `android/` | Android client *(to be added)* |
-| `web/` | Web frontend *(to be added)* |
+| [`android/`](android) | Android client |
+| [`web/`](web) | Web frontend *(Unfinished)* |
 
 ## Documentation
 
