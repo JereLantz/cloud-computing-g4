@@ -4,6 +4,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -336,6 +339,38 @@ public class FetchData {
             }
             reader.close();
             return response.toString();
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    public static void downloadPdf(String pdfEndpointOrUrl, File outputFile) throws Exception {
+        String fullUrl = pdfEndpointOrUrl.startsWith("http") ? pdfEndpointOrUrl : BASE_URL + pdfEndpointOrUrl;
+        URL url = new URL(fullUrl);
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        if (connection instanceof HttpsURLConnection) {
+            trustAllCertificates((HttpsURLConnection) connection);
+        }
+        try {
+            connection.setRequestMethod("GET");
+            if (API_KEY == null || API_KEY.isEmpty()) {
+                throw new Exception("API key not set");
+            }
+            connection.setRequestProperty("X-api-key", API_KEY);
+
+            int responseCode = connection.getResponseCode();
+            if (responseCode != HttpURLConnection.HTTP_OK) {
+                throw new Exception("HTTP error code: " + responseCode);
+            }
+
+            try (InputStream inputStream = connection.getInputStream();
+                 FileOutputStream outputStream = new FileOutputStream(outputFile)) {
+                byte[] buffer = new byte[4096];
+                int bytesRead;
+                while ((bytesRead = inputStream.read(buffer)) != -1) {
+                    outputStream.write(buffer, 0, bytesRead);
+                }
+            }
         } finally {
             connection.disconnect();
         }
