@@ -50,6 +50,75 @@ public class FetchData {
         return customers;
     }
 
+    public static DetailedCustomer fetchCustomerDetails(String customerId) throws Exception {
+        String jsonResponse = makeGetRequest(CUSTOMERS_ENDPOINT + "/" + customerId);
+        JSONObject obj = new JSONObject(jsonResponse);
+
+        String custId = obj.optString("customer_id", customerId);
+        String organisationName = obj.optString("organisation_name", obj.optString("organisationName", ""));
+        String email = obj.optString("support_email", "");
+        String site = obj.optString("site", "");
+
+        ArrayList<Device> devices = new ArrayList<>();
+        JSONArray devicesArray = obj.optJSONArray("devices");
+        if (devicesArray != null) {
+            for (int i = 0; i < devicesArray.length(); i++) {
+                JSONObject devObj = devicesArray.getJSONObject(i);
+                String deviceId = devObj.optString("device_id", devObj.optString("id", ""));
+                String devCustomerId = devObj.optString("customer_id", devObj.optString("customerID", ""));
+                String manufacturer = devObj.optString("manufacturer", "");
+                String model = devObj.optString("model", "");
+                String serialNumber = devObj.optString("serial_number", "");
+                String operatingSystem = devObj.optString("operating_system", "");
+                String devSite = devObj.optString("site", "");
+                String status = devObj.optString("status", "");
+
+                devices.add(new Device(deviceId, devCustomerId, manufacturer, model, serialNumber, operatingSystem, devSite, status));
+            }
+        }
+
+        ArrayList<AgreementMetadata> agreements = new ArrayList<>();
+        JSONArray agreementsArray = obj.optJSONArray("agreements");
+        if (agreementsArray == null) {
+            agreementsArray = obj.optJSONArray("current_agreements");
+        }
+        if (agreementsArray != null) {
+            for (int i = 0; i < agreementsArray.length(); i++) {
+                JSONObject agrObj = agreementsArray.getJSONObject(i);
+                String agreementId = agrObj.optString("agreement_id", "");
+                String agrCustomerId = agrObj.optString("customer_id", "");
+                String title = agrObj.optString("title", "");
+                String supportPlan = agrObj.optString("support_plan", "");
+                String validFrom = agrObj.optString("valid_from", "");
+                String validUntil = agrObj.optString("valid_until", "");
+                String agrState = agrObj.optString("state", "");
+                String pdfUrl = agrObj.optString("pdf_url", "");
+
+                agreements.add(new AgreementMetadata(agreementId, agrCustomerId, title, supportPlan, validFrom, validUntil, agrState, pdfUrl));
+            }
+        }
+
+        ArrayList<Ticket> tickets = new ArrayList<>();
+        JSONArray ticketsArray = obj.optJSONArray("tickets");
+        if (ticketsArray != null) {
+            for (int i = 0; i < ticketsArray.length(); i++) {
+                JSONObject ticketObj = ticketsArray.getJSONObject(i);
+                String ticketId = ticketObj.optString("ticket_id", ticketObj.optString("id", ""));
+                String ticketCustId = ticketObj.optString("customer_id", ticketObj.optString("customerID", ""));
+                String ticketDevId = ticketObj.optString("device_id", ticketObj.optString("deviceID", ""));
+                String openedAt = ticketObj.optString("opened_at", ticketObj.optString("openedAt", ""));
+                String title = ticketObj.optString("title", "");
+                String description = ticketObj.optString("description", "");
+                String ticketStatus = ticketObj.optString("status", "");
+                String resolution = ticketObj.optString("resolution", "");
+
+                tickets.add(new Ticket(ticketId, ticketCustId, ticketDevId, openedAt, title, description, ticketStatus, resolution));
+            }
+        }
+
+        return new DetailedCustomer(custId, organisationName, email, site, devices, agreements, tickets);
+    }
+
     public static ArrayList<Device> fetchDevices() throws Exception {
         String jsonResponse = makeGetRequest(DEVICES_ENDPOINT);
         JSONArray jsonArray = new JSONArray(jsonResponse);
