@@ -1,6 +1,7 @@
 
 package com.emberisland.companybrain;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -23,6 +24,7 @@ public class CustomerActivity extends AppCompatActivity {
     private TextView txtSearchStatus;
     private ListView listCustomers;
     private Button btnSearchCustomer;
+    private ArrayList<Customer> displayedCustomers = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,6 +49,15 @@ public class CustomerActivity extends AppCompatActivity {
         btnSearchCustomer.setOnClickListener(v -> searchCustomers());
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+
+        listCustomers.setOnItemClickListener((parent, view, position, id) -> {
+            if (displayedCustomers != null && position >= 0 && position < displayedCustomers.size()) {
+                Customer selectedCustomer = displayedCustomers.get(position);
+                Intent intent = new Intent(CustomerActivity.this, DetailedCustomerActivity.class);
+                intent.putExtra("customer_id", selectedCustomer.getCustomerId());
+                startActivity(intent);
+            }
+        });
     }
 
     private void searchCustomers() {
@@ -62,6 +73,7 @@ public class CustomerActivity extends AppCompatActivity {
         txtSearchStatus.setText("Searching...");
         btnSearchCustomer.setEnabled(false);
         listCustomers.setAdapter(null);
+        displayedCustomers.clear();
 
         new Thread(() -> {
             try {
@@ -69,6 +81,7 @@ public class CustomerActivity extends AppCompatActivity {
                         FetchData.fetchCustomers();
 
                 ArrayList<String> results = new ArrayList<>();
+                ArrayList<Customer> matchingCustomers = new ArrayList<>();
 
                 for (Customer customer : customers) {
 
@@ -79,7 +92,7 @@ public class CustomerActivity extends AppCompatActivity {
                             .toLowerCase(Locale.ROOT);
 
                     if (name.contains(query) || id.contains(query)) {
-
+                        matchingCustomers.add(customer);
                         results.add(
                                 customer.getOrganisationName()
                                         + "\nID: " + customer.getCustomerId()
@@ -94,6 +107,8 @@ public class CustomerActivity extends AppCompatActivity {
                     if (isFinishing() || isDestroyed()) {
                         return;
                     }
+
+                    displayedCustomers = matchingCustomers;
 
                     ArrayAdapter<String> adapter =
                             new ArrayAdapter<>(
