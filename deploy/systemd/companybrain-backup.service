@@ -1,0 +1,15 @@
+[Unit]
+Description=Company Brain database backup (pg_dump of LXC 3, stored on LXC 2)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=companybrain
+Group=companybrain
+ExecStart=/usr/local/sbin/companybrain-backup
+# only the backup directory is writable
+ProtectSystem=strict
+ReadWritePaths=/var/backups/companybrain
+PrivateTmp=true
+NoNewPrivileges=true

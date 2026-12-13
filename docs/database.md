@@ -47,5 +47,5 @@ python -m scripts.import_sample_data            # applies schema.sql, then impor
 ## Open questions for the database owner
 1. Keep PDFs in the database (`bytea`, current choice) or on disk in LXC 3 with only the path in the DB? See [decisions.md](decisions.md), ADR-004.
 2. Database users: one owner role for migrations and one restricted `companybrain_api` role with `SELECT` only (plus `INSERT/UPDATE` on guides if we build the wiki editor).
-3. Backup: nightly `pg_dump` to Proxmox storage?
+3. ~~Backup: nightly `pg_dump` to Proxmox storage?~~ → done: daily `pg_dump` from LXC 2, 14 days kept, restore tested (deployment.md, "Database backups").
 4. Do we need a migration tool (e.g. plain numbered SQL files `database/migrations/001_*.sql`) once the schema changes after first deployment?
