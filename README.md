@@ -35,6 +35,7 @@ Android app / browser ──HTTPS──▶ LXC 1 Nginx ──HTTP──▶ LXC 2
 | [GitHub Projects board](https://github.com/users/distrix11/projects/1) | **Live backlog and task status** |
 | [docs/backlog.md](docs/backlog.md) | Initial backlog snapshot the issues were created from |
 | [docs/worklog.md](docs/worklog.md) | Log of work done and how it was verified |
+| [docs/demo.md](docs/demo.md) | **Final presentation**: demo script, checklist, known limitations, likely questions |
 
 ## Quick start (backend)
 
