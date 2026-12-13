@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily Company Brain database backup
+
+[Timer]
+# 01:00 UTC = 03:00 Europe/Helsinki (the containers run on UTC)
+OnCalendar=*-*-* 01:00:00 UTC
+# if the container was off at that time, run the backup at the next boot
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

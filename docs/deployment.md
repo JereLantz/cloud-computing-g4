@@ -153,3 +153,44 @@ nft list table inet companybrain        # the drop rule has a counter of blocked
 ```
 Check: from LXC 3, `timeout 5 bash -c "</dev/tcp/10.0.3.111/8000"` fails, while `https://vamk.net:33010/api/health` still works.
 To remove it: `nft delete table inet companybrain` and delete the file.
+
+## Database backups (LXC 2)
+
+A daily `pg_dump` of the database on LXC 3, **stored on LXC 2**: a backup on the same container as the database
+would be lost together with it. It uses the backend's own `DATABASE_URL`, so no extra password is stored.
+
+| What | Where |
+|---|---|
+| Script | [`deploy/backup/companybrain-backup.sh`](../deploy/backup/companybrain-backup.sh) → `/usr/local/sbin/companybrain-backup` |
+| Schedule | [`companybrain-backup.timer`](../deploy/systemd/companybrain-backup.timer): every day 01:00 UTC (03:00 Helsinki). `Persistent=true` runs a missed backup at the next boot. |
+| Files | `/var/backups/companybrain/companybrain-YYYYMMDD-HHMMSSZ.dump` (custom format, ~140 KB), mode 600, the last **14 days** kept |
+| Safety | The dump is written as `.partial` and renamed only after `pg_restore --list` can read it |
+
+Install (once, on LXC 2):
+```bash
+install -m 755 /opt/companybrain/deploy/backup/companybrain-backup.sh /usr/local/sbin/companybrain-backup
+install -m 644 /opt/companybrain/deploy/systemd/companybrain-backup.{service,timer} /etc/systemd/system/
+install -d -m 700 -o companybrain -g companybrain /var/backups/companybrain
+systemctl daemon-reload && systemctl enable --now companybrain-backup.timer
+systemctl start companybrain-backup.service     # first backup now
+```
+Check:
+```bash
+systemctl list-timers companybrain-backup.timer          # next run
+journalctl -u companybrain-backup.service -n 5           # "backup ok: ... (140K), N backups kept"
+ls -l /var/backups/companybrain/
+```
+
+**Restore** (e.g. after data was deleted by mistake):
+```bash
+# 1. copy the dump to LXC 3, e.g. via your computer:
+#    ssh -p 23011 root@vamk.net cat /var/backups/companybrain/<file>.dump | ssh -p 23012 root@vamk.net 'cat > /tmp/restore.dump'
+# 2. on LXC 3: stop the API first (on LXC 2: systemctl stop companybrain-api), then
+su - postgres -c "dropdb companybrain && createdb --encoding=UTF8 --template=template0 --locale=C.UTF-8 --owner=companybrain companybrain"
+su - postgres -c "pg_restore --no-owner --role=companybrain --exit-on-error -d companybrain /tmp/restore.dump"
+# 3. on LXC 2: systemctl start companybrain-api && curl -s http://localhost:8000/api/health
+```
+**Tested on 2026-12-13:** the first backup was restored into a temporary database on LXC 3. Row counts
+(3 customers, 12 laptops, 9 tickets, 4 agreements, 8 guides) and an MD5 over all PDFs, guide texts and tickets were
+identical to production. The temporary database was then dropped.
+

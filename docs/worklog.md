@@ -12,6 +12,18 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 
 ---
 
+## 2026-12-13 · Dima: daily database backups
+- `deploy/backup/companybrain-backup.sh` + systemd `companybrain-backup.service`/`.timer`, installed on **LXC 2**: every day at 01:00 UTC a `pg_dump` (custom format) of the database on LXC 3, using the backend's `DATABASE_URL`. 14 days kept, files mode 600 in `/var/backups/companybrain`.
+- Why on LXC 2: a backup on the database container would be lost together with it. LXC 3 (Jere's container) was not changed.
+- A dump is written as `.partial` and renamed only after `pg_restore --list` can read it.
+
+**Verified**
+- First run: `backup ok … (140K)`. The timer is active, next run Mon 01:00 UTC. The API is unaffected.
+- **Restore test:** the dump was restored into a temporary database on LXC 3. Row counts and an MD5 over all PDFs, guide texts and tickets were identical to production. The temporary database and files were removed.
+- The script on the server is identical to the one in the repo.
+
+---
+
 ## 2026-12-13 · Dima: board cleanup and demo script for the final presentation
 - Status before the presentation: site, API 0.3.0 and Swagger work from outside, LXC 2 had no 5xx errors in 7 days (187 requests), web frontend and Android client are merged (both call the real API over HTTPS).
 - **Board:** added Jere's issues #44–#46 and #58–#62, which were missing. Closed #2 (PR workflow in use), #5 (both clients use the API), #23 (firewall as planned) and #35 (no language model, ADR-012, closed as "not planned"), each with a comment explaining why. #24 and #41 moved to In Progress. Now 48 items: 35 done, 5 in progress, 8 to do.
