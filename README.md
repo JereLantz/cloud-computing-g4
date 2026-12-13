@@ -30,6 +30,7 @@ Android app / browser ──HTTPS──▶ LXC 1 Nginx ──HTTP──▶ LXC 2
 | [docs/api.md](docs/api.md) | **API contract**: endpoints, parameters, example responses |
 | [docs/database.md](docs/database.md) | Tables, relations, import of the sample data |
 | [docs/deployment.md](docs/deployment.md) | Installing the three Proxmox LXC containers |
+| [docs/android-client.md](docs/android-client.md) | Android app ↔ API: HTTPS with our certificate, API key, example code |
 | [docs/development.md](docs/development.md) | Running the backend and tests locally, Git workflow |
 | [docs/decisions.md](docs/decisions.md) | Design decisions and their reasons |
 | [GitHub Projects board](https://github.com/users/distrix11/projects/1) | **Live backlog and task status** |

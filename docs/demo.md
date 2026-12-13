@@ -113,7 +113,7 @@ Say:
 | Limitation | Why / what we would do next |
 |---|---|
 | Self-signed certificate, issued for `companybrain.local` without the `vamk.net` name | Course environment. Next: a certificate with `subjectAltName=DNS:vamk.net` (command in deployment.md), or a real CA certificate. |
-| The Android app accepts **any** certificate (`trustAllCertificates`) | A workaround for the certificate above. Next: trust only our certificate with a network security config (docs/android-client.md, PR #55). |
+| The Android app accepts **any** certificate (`trustAllCertificates`) | A workaround for the certificate above. Next: trust only our certificate with a network security config (steps in docs/android-client.md). |
 | API keys identify the app, not the person; the web key is visible in the browser | Enough for an internal course project. Next: user login (e.g. tokens per technician). |
 | Ask has no language model | Hardware limit (ADR-012). Extractive answers instead. |
 | Not done: web guide search / Ask screens, Markdown wiki editor UI, DB backups | The API for all of them exists (`/api/guides`, `/api/ask`, guide editing). Open issues on the board. |

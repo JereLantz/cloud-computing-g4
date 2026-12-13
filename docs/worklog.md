@@ -4,6 +4,14 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 
 ---
 
+## 2026-12-13 · Dima: Android HTTPS guide updated to the real client (PR #55)
+- The Android client merged on 2026-12-11 uses `HttpURLConnection` in `FetchData.java` and connects through `trustAllCertificates()`, which accepts any certificate and any host name. The reason: the certificate still has no `vamk.net` in its SAN.
+- Rewrote [android-client.md](android-client.md) for this code. Instead of the OkHttp example from 2026-12-03, it is now a short fix: regenerate the certificate with a SAN (LXC 1), copy the public certificate into `res/raw`, add a network security config that trusts it for `vamk.net` only, and delete `trustAllCertificates` and its imports from `FetchData.java`. Plus troubleshooting, and the order of the steps (the certificate first).
+- deployment.md: the public certificate lives in the app (`res/raw`), not in `deploy/certs/`.
+- The app code itself was not changed (Android is the client team's part). Not compiled here: no Android SDK on this machine.
+
+---
+
 ## 2026-12-13 · Dima: daily database backups
 - `deploy/backup/companybrain-backup.sh` + systemd `companybrain-backup.service`/`.timer`, installed on **LXC 2**: every day at 01:00 UTC a `pg_dump` (custom format) of the database on LXC 3, using the backend's `DATABASE_URL`. 14 days kept, files mode 600 in `/var/backups/companybrain`.
 - Why on LXC 2: a backup on the database container would be lost together with it. LXC 3 (Jere's container) was not changed.
@@ -36,6 +44,16 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 - Pickup question on 2026-11-12 → Office A only. CUST-001 → *Standard support includes no loan entitlement.* HD-210 → the ticket and Harbour Room Events.
 - The weather question and `LT-9999` → `insufficient_evidence: true`.
 - A test checks that every quoted sentence appears word for word in its source, and that the citation numbers and sources match.
+
+---
+
+## 2026-12-03 · Dima: certificate check and Android connection guide
+- Status check: no open PRs, CI on `main` green, `https://vamk.net:33010` and `/api/health` ok, no 5xx errors on LXC 2 in 24 h.
+- **Found:** the live HTTPS certificate is issued for `CN=companybrain.local` with **no subjectAltName**. Browsers only warn, but Android checks the host name against the SAN and would refuse the connection (`Hostname vamk.net not verified`) even with the certificate trusted.
+- deployment.md: the `openssl` command now adds `subjectAltName=DNS:vamk.net,IP:10.0.3.110` (tested locally: the SAN appears), plus a command to check a live certificate. Regenerating it on LXC 1 is Jere's step.
+- New [android-client.md](android-client.md) for Immu: internet permission, network security config that trusts our certificate only for `vamk.net`, the API key from `local.properties` → `BuildConfig`, a small `ApiClient` (OkHttp + org.json, background thread, error messages for 401/404/503), laptop lookup, opening the agreement PDF through a FileProvider, guides in a WebView with `/guides/{id}` links, troubleshooting.
+- The Java snippets were not compiled here (no Android SDK on this machine). They use only OkHttp and Android/AndroidX classes the project already has.
+- Next: after the certificate is regenerated, add its public part as `deploy/certs/companybrain.crt`.
 
 ---
 
