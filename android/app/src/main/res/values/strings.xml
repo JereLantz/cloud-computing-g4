@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Company Brain</string>
+    <string name="ticketsBtn">Search tickets</string>
+    <string name="btnApiKeySetup">Setup API key</string>
+    <string name="set_api_key_title">Set API key</string>
+    <string name="set_api_key_info">No key has been set</string>
+    <string name="set_api_key_set_btn">Set API key</string>
+    <string name="set_api_key_back_btn">Back</string>
+    <string name="set_api_key_input">Enter your API key</string>
+    <string name="laptopSearchTitle">Laptop search</string>
+    <string name="laptopFilterHint">Filter using laptop ID</string>
+    <string name="laptopFilterApply">Apply filter</string>
+    <string name="guideFilterHint">Enter keyword</string>
+    <string name="guideSearchTitle">Guide search</string>
+    <string name="ticketSearchTitle">Ticket search</string>
+    <string name="ticketFilterHint">Filter tickets</string>
+</resources>

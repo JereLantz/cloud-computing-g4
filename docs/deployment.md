@@ -125,7 +125,7 @@ cd /application && git pull && nginx -t && systemctl reload nginx
 
 > **Self-signed certificate:** the browser shows a warning once ("Advanced → Proceed").
 > The Android app must trust our certificate: see [android-client.md](android-client.md).
-> The public certificate (not the key!) is kept in the repo as [`deploy/certs/companybrain.crt`](../deploy/certs/companybrain.crt).
+> The public certificate (not the key!) goes into the app as `android/app/src/main/res/raw/companybrain.crt`.
 > **If the certificate is regenerated, update that file too**, or the Android app stops connecting.
 >
 > Check which names a certificate covers (from your own computer):

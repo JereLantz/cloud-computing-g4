@@ -19,8 +19,8 @@ Android app / browser ──HTTPS──▶ LXC 1 Nginx ──HTTP──▶ LXC 2
 | [`deploy/`](deploy) | Nginx (LXC 1) and systemd (LXC 2) configuration |
 | [`sample-data/`](sample-data) | Course sample data (customers, laptops, tickets, agreements, guides) |
 | [`docs/`](docs) | Documentation (see below) |
-| `android/` | Android client *(to be added)* |
-| `web/` | Web frontend *(to be added)* |
+| [`android/`](android) | Android client |
+| [`web/`](web) | Web frontend *(Unfinished)* |
 
 ## Documentation
 
@@ -36,6 +36,7 @@ Android app / browser ──HTTPS──▶ LXC 1 Nginx ──HTTP──▶ LXC 2
 | [GitHub Projects board](https://github.com/users/distrix11/projects/1) | **Live backlog and task status** |
 | [docs/backlog.md](docs/backlog.md) | Initial backlog snapshot the issues were created from |
 | [docs/worklog.md](docs/worklog.md) | Log of work done and how it was verified |
+| [docs/demo.md](docs/demo.md) | **Final presentation**: demo script, checklist, known limitations, likely questions |
 
 ## Quick start (backend)
 

@@ -4,6 +4,37 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 
 ---
 
+## 2026-12-13 · Dima: Android HTTPS guide updated to the real client (PR #55)
+- The Android client merged on 2026-12-11 uses `HttpURLConnection` in `FetchData.java` and connects through `trustAllCertificates()`, which accepts any certificate and any host name. The reason: the certificate still has no `vamk.net` in its SAN.
+- Rewrote [android-client.md](android-client.md) for this code. Instead of the OkHttp example from 2026-12-03, it is now a short fix: regenerate the certificate with a SAN (LXC 1), copy the public certificate into `res/raw`, add a network security config that trusts it for `vamk.net` only, and delete `trustAllCertificates` and its imports from `FetchData.java`. Plus troubleshooting, and the order of the steps (the certificate first).
+- deployment.md: the public certificate lives in the app (`res/raw`), not in `deploy/certs/`.
+- The app code itself was not changed (Android is the client team's part). Not compiled here: no Android SDK on this machine.
+
+---
+
+## 2026-12-13 · Dima: board cleanup and demo script for the final presentation
+- Status before the presentation: site, API 0.3.0 and Swagger work from outside, LXC 2 had no 5xx errors in 7 days (187 requests), web frontend and Android client are merged (both call the real API over HTTPS).
+- **Board:** added Jere's issues #44–#46 and #58–#62, which were missing. Closed #2 (PR workflow in use), #5 (both clients use the API), #23 (firewall as planned) and #35 (no language model, ADR-012, closed as "not planned"), each with a comment explaining why. #24 and #41 moved to In Progress. Now 48 items: 35 done, 5 in progress, 8 to do.
+- **Rehearsed the demo through the API on LXC 2:** LT-1042 → West Quay, AGR-002-2026B current, HD-230/HD-218. CUST-002 → B current, A expired. PDF 200. Guide search `loan` → v2.0 only. GUIDE-101 today → Office B, on 2026-11-12 → Office A. Versions 3.0 draft / 2.0 published / 1.0 archived. Ask CUST-001 → no loan entitlement. Without a key → 401. HD-210 → device null.
+- New [demo.md](demo.md): timing and roles, a checklist for the day before, the steps for Android, web, Swagger and Ask, how we worked, **known limitations** (self-signed certificate without SAN, Android trusting every certificate, API keys per app, no LLM, unfinished screens), and likely questions with short answers.
+
+---
+
+## 2026-12-09 · Dima: Ask answers without a language model (POST /api/ask)
+- The teacher said the team should decide the RAG approach itself and that Ollama is allowed. The containers have 512 MB RAM, 512 MB swap, 1 CPU and about 2 GB free disk (checked on LXC 2 and LXC 3), which is not enough for a useful model. Decision: an **extractive** answer (ADR-012).
+- `app/rag/answer.py`: facts from the database (owner, status, agreement in force, newest ticket) plus sentences copied word for word from the matching agreement sections (2 per section) and published guides (at most 3, at least 2 words in common with the question). Every sentence cites its sources, and only the cited sources are returned, renumbered 1..n.
+- `repository.lexemes()`: PostgreSQL's own stemming (`to_tsvector`) decides which words a sentence and the question share.
+- First version ranked sentences with `ts_rank`: in the LT-1042 answer the key sentence about the duty technician was missing, and `Status of LT-9999?` matched random guide sentences. Switching to "agreement sections first + count of shared words + minimum overlap of 2 for guides" fixed both.
+- API version 0.3.0, `docs/openapi.json` regenerated (it was missing `/api/ask/sources`), api.md (Ask section), ADR-012.
+
+**Verified** (`pytest`: 65 passed, 8 new)
+- LT-1042 on 2026-11-20 → owner West Quay Accounting, Premium agreement AGR-002-2026B (not the expired one), HD-230, *One loan laptop is included…*, *The duty technician handles urgent laptop failures reported outside staffed hours.* Never the draft (Office C).
+- Pickup question on 2026-11-12 → Office A only. CUST-001 → *Standard support includes no loan entitlement.* HD-210 → the ticket and Harbour Room Events.
+- The weather question and `LT-9999` → `insufficient_evidence: true`.
+- A test checks that every quoted sentence appears word for word in its source, and that the citation numbers and sources match.
+
+---
+
 ## 2026-12-03 · Dima: certificate check and Android connection guide
 - Status check: no open PRs, CI on `main` green, `https://vamk.net:33010` and `/api/health` ok, no 5xx errors on LXC 2 in 24 h.
 - **Found:** the live HTTPS certificate is issued for `CN=companybrain.local` with **no subjectAltName**. Browsers only warn, but Android checks the host name against the SAN and would refuse the connection (`Hostname vamk.net not verified`) even with the certificate trusted.
