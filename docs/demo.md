@@ -57,10 +57,13 @@ The story from the assignment: *Friday evening, laptop LT-1042 will not start.*
 
 Say: *"The app only shows data. Which agreement is current and which guide version is valid is decided by the backend."*
 
-## 3. The same data in the web frontend (Jere, 2 min)
+## 3. The same data in the web frontend (Jere, 2–3 min)
 
-- Home page: set the web API key (stored in the browser).
-- Customers → West Quay Accounting (details). Devices and tickets lists.
+- **Front page:** paste the web API key → **Save key**. The key is checked against the API first: "API key saved ✓", or "This API key is not valid". The sidebar shows "API key set ✓".
+- **Laptop LT-1042** (link on the front page): owner West Quay → **Agreement in force** Premium (green *current*) → **Open PDF** → tickets HD-230 and HD-218.
+- **Customers → West Quay Accounting:** Premium *current*, Business *expired*, 4 laptops, 3 tickets. Click a laptop to open it.
+- **Support guides:** search `loan` → *Loan device policy v2.0* (Office B) → click the *after-hours procedure* link → it opens GUIDE-103 on the same page. This is the guide view from the UI mockup.
+- **Ask:** click the example **LT-1042 on Friday evening** → the answer with `[1]…[n]` and the sources list (Open PDF / Open).
 - Point out: it is the **same API and the same data** as the Android app, served by the same Nginx.
 
 ## 4. API and business rules in Swagger (Dima, 3 min)
@@ -116,7 +119,7 @@ Say:
 | The Android app accepts **any** certificate (`trustAllCertificates`) | A workaround for the certificate above. Next: trust only our certificate with a network security config (steps in docs/android-client.md). |
 | API keys identify the app, not the person; the web key is visible in the browser | Enough for an internal course project. Next: user login (e.g. tokens per technician). |
 | Ask has no language model | Hardware limit (ADR-012). Extractive answers instead. |
-| Not done: web guide search / Ask screens, Markdown wiki editor UI, DB backups | The API for all of them exists (`/api/guides`, `/api/ask`, guide editing). Open issues on the board. |
+| Not done: Markdown wiki editor UI, Ask screen in the Android app | The API exists (guide editing endpoints, `/api/ask`). Open issues on the board. |
 
 ---
 

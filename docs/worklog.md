@@ -4,6 +4,29 @@ What was done, by whom, and how it was verified. Newest entries at the top.
 
 ---
 
+## 2026-12-14 · Dima: web frontend: layout, record pages, guides and Ask
+Before the presentation the web frontend had no CSS, the front page gave no feedback after the key was entered (so it looked like nothing happened), Tickets was missing from the menu there, and Support guides and Ask were placeholders.
+
+- **Layout:** one stylesheet (`web/css/style.css`) in the style of the UI mockups (dark sidebar, orange accent), the same menu on all pages, and the active page highlighted. The sidebar shows whether an API key is set. htmx removed (it was loaded but not used).
+- **API key:** checked against the API before it is saved ("API key saved ✓" / "This API key is not valid"), a "Remove key" button, and the cookie now has `path=/`, `SameSite=Strict` and `Secure`.
+- **Errors:** shared `modules/api.js` turns 401 / 404 / 503 / no connection into readable messages, with a link to the front page when the key is missing.
+- **Record pages:** customer page (agreements with state and **Open PDF**, laptops, tickets) and laptop page (owner, agreement in force, tickets), like the mockup. Search fields on the lists. PDFs are fetched with the key and opened from a blob URL, because a normal link cannot send the header.
+- **Support guides:** search, the current version rendered (backend-escaped HTML), and links between guides open on the same page. **Ask:** question + optional date, example buttons, the answer with `[n]` citations and the sources list.
+- API data is always inserted with `textContent` (no HTML injection). The only exception is the guide HTML, which the backend escapes.
+
+**Verified** locally in a browser, with the real backend + PostgreSQL on one origin like Nginx:
+- wrong key → "not valid"; the right test key → saved;
+- LT-1042 → West Quay, Premium current, HD-230/HD-218;
+- CUST-002 → Premium current, Business expired, 4 laptops;
+- guide search `loan` → v2.0, and the link to GUIDE-103 works;
+- Ask example → answer with sources;
+- Open PDF → `/api/agreements/AGR-002-2026B/pdf` 200 with the key;
+- no key → a clear message. No console errors except the deliberate 401.
+
+Not yet checked on the server: LXC 1 serves `/application/web` from Git, so it needs `git pull` there after the merge.
+
+---
+
 ## 2026-12-13 · Dima: Android HTTPS guide updated to the real client (PR #55)
 - The Android client merged on 2026-12-11 uses `HttpURLConnection` in `FetchData.java` and connects through `trustAllCertificates()`, which accepts any certificate and any host name. The reason: the certificate still has no `vamk.net` in its SAN.
 - Rewrote [android-client.md](android-client.md) for this code. Instead of the OkHttp example from 2026-12-03, it is now a short fix: regenerate the certificate with a SAN (LXC 1), copy the public certificate into `res/raw`, add a network security config that trusts it for `vamk.net` only, and delete `trustAllCertificates` and its imports from `FetchData.java`. Plus troubleshooting, and the order of the steps (the certificate first).
