@@ -1,110 +1,62 @@
 //@ts-check
+import { apiGet } from "./modules/api.js"
+import { agreementsTable, devicesTable, openCustomer, ticketsTable } from "./modules/records.js"
+import { card, el, getParam, initLayout, searchBox, showError, showLoading, table } from "./modules/ui.js"
 
-import { API_KEY_COOKIE_NAME, getCookie } from "./modules/cookies.js";
+initLayout()
 
-/**
- * Div element on the page for displaying data
- */
-const dataContainer = document.getElementById("data_container")
+/** Div element on the page for displaying data */
+const container = /** @type {HTMLElement} */ (document.getElementById("data_container"))
 
-/**
- * fetch all customer data from the backend
- * @returns {Promise<{customer_id: string, organisation_name: string, site: string, support_email: string}[]>}
- * @throws {Error}
- */
-async function getCustomers() {
-    const apiKey = getCookie(API_KEY_COOKIE_NAME)
-    if(apiKey == "") {
-        throw new Error("cookie does not exist")
-    }
+const id = getParam("id")
+if (id) showCustomer(id)
+else showCustomerList()
 
-    const res = await fetch("/api/customers", {headers: { "X-API-Key": apiKey }})
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-    return res.json()
-}
-
-/** 
- * render the customers to a table on the page
-    * @param {Object[]} customers
-    * @param {string} customers[].customer_id
-    * @param {string} customers[].organisation_name
-    * @param {string} customers[].site
-    * @param {string} customers[].support_email
-    */
-function renderCustomerTable(customers){
-    if(dataContainer === null) {
-        console.log("data container is null")
-        return
-    }
-
-    if(customers.length < 1) {
-        dataContainer.textContent = "No customer data available"
-        return
-    }
-
-    dataContainer.innerHTML = ""
-
-    const table = document.createElement("table")
-    dataContainer?.appendChild(table)
-
-    const headRow = document.createElement("tr")
-    table.appendChild(headRow)
-
-    const header1 = document.createElement("th")
-    header1.textContent = "ID"
-    headRow.appendChild(header1)
-
-    const header2 = document.createElement("th")
-    header2.textContent = "Organisation name"
-    headRow.appendChild(header2)
-
-    const header3 = document.createElement("th")
-    header3.textContent = "Site"
-    headRow.appendChild(header3)
-
-    const header4 = document.createElement("th")
-    header4.textContent = "Email address"
-    headRow.appendChild(header4)
-
-    for (let i = 0; i < customers.length; i++){
-        const row = document.createElement("tr")
-        table.appendChild(row)
-
-        const idCell = document.createElement("td")
-        idCell.textContent = customers[i].customer_id
-        row.appendChild(idCell)
-
-        const orgCell = document.createElement("td")
-        orgCell.textContent = customers[i].organisation_name
-        row.appendChild(orgCell)
-
-        const siteCell = document.createElement("td")
-        siteCell.textContent = customers[i].site
-        row.appendChild(siteCell)
-
-        const emailCell = document.createElement("td")
-        emailCell.textContent = customers[i].support_email
-        row.appendChild(emailCell)
-    }
-}
-
-/**
- * function that executes on page load.
- * It fetches the customer data and displays it on the screen
- */
-async function onPageLoad(){
-    let customerData
+/** All customers in a searchable table; a click opens the customer record. */
+async function showCustomerList() {
+    showLoading(container)
+    let customers
     try {
-        customerData = await getCustomers()
-    }
-    catch(err) {
-        console.log(err)
-        if(dataContainer != null) {
-            dataContainer.textContent = /** @type {string}*/ (err)
-        }
+        customers = await apiGet("/api/customers")
+    } catch (err) {
+        showError(container, err)
         return
     }
+    const results = el("div")
+    const render = (/** @type {string} */ q) => {
+        const rows = customers.filter((c) =>
+            `${c.customer_id} ${c.organisation_name} ${c.site} ${c.support_email}`.toLowerCase().includes(q))
+        results.replaceChildren(rows.length
+            ? table([
+                { label: "ID", value: (c) => el("strong", { text: c.customer_id }) },
+                { label: "Organisation", value: (c) => c.organisation_name },
+                { label: "Site", value: (c) => c.site },
+                { label: "Support email", value: (c) => c.support_email },
+            ], rows, (c) => openCustomer(c.customer_id))
+            : el("p", { class: "muted", text: "No customers match the search." }))
+    }
+    container.replaceChildren(searchBox("Search by organisation name or customer ID", render), results)
+    render("")
+}
 
-    renderCustomerTable(customerData)
-} onPageLoad()
+/** One customer: agreements (with PDF), laptops and tickets, like in the UI mockup. */
+async function showCustomer(/** @type {string} */ customerId) {
+    showLoading(container)
+    let c
+    try {
+        c = await apiGet(`/api/customers/${encodeURIComponent(customerId)}`)
+    } catch (err) {
+        showError(container, err)
+        return
+    }
+    document.title = `${c.organisation_name} · Company Brain`
+    container.replaceChildren(
+        el("a", { class: "back", href: "/customers.html", text: "← All customers" }),
+        el("header", { class: "record-header" },
+            el("h2", { text: c.organisation_name }),
+            el("p", { class: "muted", text: `${c.customer_id} · ${c.site} · ${c.support_email}` })),
+        card("Support agreements", agreementsTable(c.agreements)),
+        card("Registered laptops", devicesTable(c.devices, { showCustomer: false })),
+        card("Tickets", ticketsTable(c.tickets, { showCustomer: false })),
+    )
+}

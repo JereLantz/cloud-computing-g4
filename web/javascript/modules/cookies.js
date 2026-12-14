@@ -1,6 +1,6 @@
 //@ts-check
 
-/** 
+/**
  * The name of the cookie used in the app
  * @readonly
  */
@@ -29,9 +29,20 @@ export function getCookie(cname) {
 }
 
 /**
-    * Set the API Key cookie to the value specified in the input
+    * Set the API Key cookie to the value specified in the input.
+    * path=/        -> the same key is used on every page
+    * Secure        -> only sent over HTTPS
+    * SameSite      -> not sent with requests started by other sites
+    * max-age       -> kept for 30 days
     * @param {string} cvalue - value for the cookie
     */
 export function setCookie(cvalue) {
-    document.cookie = API_KEY_COOKIE_NAME + "=" + cvalue
+    document.cookie = API_KEY_COOKIE_NAME + "=" + encodeURIComponent(cvalue)
+        + "; path=/; max-age=" + 60 * 60 * 24 * 30 + "; SameSite=Strict"
+        + (location.protocol === "https:" ? "; Secure" : "")
+}
+
+/** Remove the API key cookie. */
+export function deleteCookie() {
+    document.cookie = API_KEY_COOKIE_NAME + "=; path=/; max-age=0; SameSite=Strict"
 }
